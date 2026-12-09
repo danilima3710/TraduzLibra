@@ -1,6 +1,6 @@
 # ADR-0006 — Modelo temporal leve em PyTorch, exportado para ONNX Runtime Web
 
-- **Status:** Proposto
+- **Status:** Aceito: o modelo do tamanho previsto roda em 6 ms no iPhone (spike [#2](https://github.com/danilima3710/TraduzLibra/issues/2))
 - **Data:** 2026-12-08
 - **Requisitos:** R3, R4, R7, R12 · Métrica "atraso < 1,5 s"
 
@@ -42,10 +42,12 @@ No total são **1,38 M parâmetros e 5,3 MB**, dentro do alvo (< 2 M, < 10 MB). 
 | Aparelho | Inferência a cada 200 ms, p50 / p95 | Criar a sessão |
 | --- | --- | --- |
 | PC Windows, 6 núcleos, Chrome 156 | 4,2 / 6,1 ms | 349 ms na primeira vez (24 ms com cache) |
-| Celular de teste | **a medir** | |
+| iPhone, iOS 18.7, Safari 27.2, 4 núcleos (junto com mãos + pose) | **6 / 8 ms** | 196 ms |
+| Android intermediário, Chrome | **a medir** | |
 
-**Conclusões até aqui:**
+**Conclusões:**
 
-- **Alvo de tempo:** no PC, a inferência fica bem abaixo dos 30 ms por janela, com folga para mãos + pose no mesmo quadro.
+- **Alvo de tempo:** a inferência fica bem abaixo dos 30 ms por janela no PC e no iPhone (p95 de 8 ms), mesmo dividindo o processador com mãos + pose. Há folga para um modelo maior ou para rodar mais vezes por segundo, se a fluidez (ADR-0007) pedir.
+- **Quantização INT8:** não é necessária para o tamanho previsto.
 - **GRU no ONNX:** os operadores usados (Conv, GRU, Transpose, Reshape, MatMul) funcionam no backend WASM.
 - **Peso no site:** o build copia o WASM do ONNX Runtime (14,8 MB) para `dist/`, mas o spike busca do jsDelivr, com a versão fixada em `web/src/hands/assets.ts`. Quando o modelo real entrar no app, decidir entre servir localmente ou pela CDN.
