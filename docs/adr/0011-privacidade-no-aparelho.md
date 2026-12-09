@@ -12,7 +12,8 @@ R7: o vídeo é processado no aparelho e não é gravado nem enviado. Uma promes
 
 - **Fluxo de dados da câmera:** `getUserMedia` → elemento `<video>` não persistido → MediaPipe → pontos → modelo → rótulos. Nenhum quadro, nenhum ponto do corpo é enviado pela rede ou salvo (`localStorage`, IndexedDB, download).
 - **Content-Security-Policy** restrita, com `connect-src` limitado à própria origem e aos domínios do VLibras (e, no P1, à API própria). Em GitHub Pages a CSP vai em `<meta http-equiv>`; se for preciso cabeçalho real, migrar para Vercel/Netlify (ADR-0001).
-- **Sem analytics de terceiros** no P0.
+  Domínios do VLibras medidos no spike #1: `vlibras.gov.br` (`script-src`, `frame-src`), `traducao2.vlibras.gov.br` (`connect-src`) e `cdn.jsdelivr.net` (carregado pelo widget).
+- **Sem analytics próprios** no P0. O widget VLibras traz PostHog com banner de consentimento próprio; a tela "Sobre" deve dizer isso.
 - Câmera **desligada por padrão**; liga com um toque e mostra indicador visível enquanto ativa; desliga ao sair da tela.
 - Tela **"Sobre / Privacidade"** (com ícones e texto curto) explica o que sai do aparelho:
   - **texto** enviado ao VLibras para sinalizar (ADR-0003);

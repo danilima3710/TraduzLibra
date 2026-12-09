@@ -11,7 +11,7 @@ Cada ADR registra uma decisão: contexto, o que foi decidido, alternativas desca
 | --- | --- | --- | --- |
 | [0001](0001-app-web-sem-backend-no-p0.md) | App web estático, sem backend no P0 | R6, R7 | Aceito |
 | [0002](0002-estrutura-do-repositorio.md) | Monorepo com `web/`, `ml/` e `docs/` | Objetivo 4 | Proposto |
-| [0003](0003-avatar-vlibras.md) | Português → Libras pelo widget VLibras, atrás de um adaptador | R1 | Aceito (spike na semana 1) |
+| [0003](0003-avatar-vlibras.md) | Português → Libras pelo widget VLibras, atrás de um adaptador | R1 | Aceito (spike #1 concluído) |
 | [0004](0004-fala-para-texto-web-speech.md) | Fala → texto com Web Speech API e texto editável | R2 | Proposto |
 | [0005](0005-reconhecimento-por-pontos-do-corpo.md) | Reconhecer sinais a partir de pontos do corpo (MediaPipe), não de pixels | R3, R7 | Proposto |
 | [0006](0006-modelo-temporal-e-runtime-onnx.md) | Modelo temporal leve em PyTorch, exportado para ONNX Runtime Web | R3, R7, R12 | Proposto |
