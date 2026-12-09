@@ -1,9 +1,20 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAvatarState, type AvatarState, type SignAvatar } from '../avatar'
-import { AlertIcon, HandIcon, LoadingIcon, RepeatIcon, SendIcon, SigningIcon } from './icons'
+import { useDictation, type SpeechErrorKind, type SpeechToText } from '../speech'
+import { AlertIcon, HandIcon, LoadingIcon, MicIcon, RepeatIcon, SendIcon, SigningIcon, StopIcon } from './icons'
 
 interface TextToSignProps {
   avatar: SignAvatar
+  /** Reconhecimento de fala (R2). Sem ele, ou sem suporte no navegador, o microfone não aparece. */
+  speech?: SpeechToText
+}
+
+const SPEECH_ERRORS: Record<SpeechErrorKind, string> = {
+  'not-allowed': 'Microfone bloqueado. Libere o acesso no navegador.',
+  'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
+  'audio-capture': 'Nenhum microfone encontrado.',
+  network: 'Sem conexão para reconhecer a fala.',
+  unknown: 'Não foi possível ouvir. Tente de novo.',
 }
 
 const STATUS: Record<AvatarState, { icon: ReactNode; label: string }> = {
@@ -15,13 +26,15 @@ const STATUS: Record<AvatarState, { icon: ReactNode; label: string }> = {
 }
 
 /**
- * R1: a pessoa ouvinte digita uma frase e o avatar a sinaliza (ADR-0003, ADR-0012).
+ * R1 e R2: a pessoa ouvinte digita ou fala uma frase e o avatar a sinaliza (ADR-0003, ADR-0004, ADR-0012).
+ * A fala vira texto editável no mesmo campo; nada vai ao avatar sem a pessoa enviar.
  * As ações são ícones com nome acessível; o estado do avatar aparece com ícone + cor + texto.
  */
-export function TextToSign({ avatar }: TextToSignProps) {
+export function TextToSign({ avatar, speech }: TextToSignProps) {
   const state = useAvatarState(avatar)
   const [text, setText] = useState('')
   const [lastSent, setLastSent] = useState<string | null>(null)
+  const dictation = useDictation(speech, setText)
 
   useEffect(() => {
     avatar.load().catch(() => {
@@ -34,6 +47,7 @@ export function TextToSign({ avatar }: TextToSignProps) {
     const phrase = text.trim()
     if (!phrase) return
 
+    if (dictation.listening) dictation.stop()
     void avatar.translate(phrase)
     setLastSent(phrase)
     setText('')
@@ -70,11 +84,22 @@ export function TextToSign({ avatar }: TextToSignProps) {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Digite uma frase"
+          placeholder={dictation.listening ? 'Ouvindo…' : dictation.supported ? 'Digite ou fale uma frase' : 'Digite uma frase'}
           aria-label="Frase em português"
           enterKeyHint="send"
           autoComplete="off"
         />
+        {dictation.supported && (
+          <button
+            type="button"
+            className={`icon-button${dictation.listening ? ' icon-button--listening' : ''}`}
+            onClick={() => (dictation.listening ? dictation.stop() : dictation.start(text))}
+            aria-label={dictation.listening ? 'Parar de ouvir' : 'Falar a frase'}
+            aria-pressed={dictation.listening}
+          >
+            {dictation.listening ? <StopIcon /> : <MicIcon />}
+          </button>
+        )}
         <button type="submit" className="icon-button icon-button--primary" aria-label="Enviar para o avatar" disabled={!text.trim()}>
           <SendIcon />
         </button>
@@ -88,6 +113,13 @@ export function TextToSign({ avatar }: TextToSignProps) {
           <RepeatIcon />
         </button>
       </form>
+
+      {dictation.error && (
+        <p className="speech-error" role="alert">
+          <AlertIcon />
+          <span>{SPEECH_ERRORS[dictation.error]}</span>
+        </p>
+      )}
 
       {lastSent && (
         <p className="last-sent">

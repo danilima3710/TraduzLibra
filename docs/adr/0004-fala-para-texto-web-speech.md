@@ -1,6 +1,6 @@
 # ADR-0004 — Fala → texto com Web Speech API e texto editável
 
-- **Status:** Proposto
+- **Status:** Aceito: implementado na [#7](https://github.com/danilima3710/TraduzLibra/issues/7) (`web/src/speech/`). A fala real ainda precisa ser testada num navegador com microfone; ver o README.
 - **Data:** 2026-12-08
 - **Requisitos:** R2
 

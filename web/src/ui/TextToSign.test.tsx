@@ -1,12 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { FakeSignAvatar } from '../avatar'
+import { FakeSpeechToText } from '../speech'
 import { TextToSign } from './TextToSign'
 
-function setup(avatar = new FakeSignAvatar()) {
+function setup(avatar = new FakeSignAvatar(), speech?: FakeSpeechToText) {
   const user = userEvent.setup()
-  render(<TextToSign avatar={avatar} />)
+  render(<TextToSign avatar={avatar} speech={speech} />)
   return {
     avatar,
     user,
@@ -84,5 +85,93 @@ describe('TextToSign (R1)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Tentar carregar o avatar de novo' }))
     expect(load.mock.calls.length).toBe(callsBefore + 1)
+  })
+})
+
+describe('TextToSign: fala (R2)', () => {
+  const mic = () => screen.getByRole('button', { name: 'Falar a frase' })
+
+  it('sem reconhecimento de fala, o microfone não aparece', () => {
+    setup(new FakeSignAvatar(), new FakeSpeechToText({ supported: false }))
+    expect(screen.queryByRole('button', { name: 'Falar a frase' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Frase em português' })).toBeInTheDocument()
+  })
+
+  it('critério de aceite: a fala vira texto editável e segue para o avatar', async () => {
+    const speech = new FakeSpeechToText()
+    const { avatar, user, input, send } = setup(new FakeSignAvatar(), speech)
+
+    await user.click(mic())
+    expect(speech.listening).toBe(true)
+    expect(screen.getByRole('button', { name: 'Parar de ouvir' })).toHaveAttribute('aria-pressed', 'true')
+
+    act(() => speech.partial('onde fica'))
+    expect(input).toHaveValue('onde fica')
+    act(() => speech.final('onde fica a farmácia'))
+    act(() => speech.end())
+    expect(input).toHaveValue('onde fica a farmácia')
+    expect(mic()).toHaveAttribute('aria-pressed', 'false')
+
+    // Nada vai ao avatar sem a pessoa enviar.
+    expect(avatar.signed).toEqual([])
+
+    await user.type(input, '?')
+    await user.click(send)
+    await waitFor(() => expect(avatar.signed).toEqual(['onde fica a farmácia?']))
+  })
+
+  it('acrescenta a fala ao que já estava digitado', async () => {
+    const speech = new FakeSpeechToText()
+    const { user, input } = setup(new FakeSignAvatar(), speech)
+
+    await user.type(input, 'Olá,')
+    await user.click(mic())
+    act(() => speech.partial('tudo'))
+    expect(input).toHaveValue('Olá, tudo')
+    act(() => speech.final('tudo bem'))
+    expect(input).toHaveValue('Olá, tudo bem')
+  })
+
+  it('o botão de parar encerra o ditado', async () => {
+    const speech = new FakeSpeechToText()
+    const { user } = setup(new FakeSignAvatar(), speech)
+
+    await user.click(mic())
+    await user.click(screen.getByRole('button', { name: 'Parar de ouvir' }))
+
+    expect(speech.stopCalls).toBe(1)
+    expect(mic()).toBeInTheDocument()
+  })
+
+  it('enviar durante o ditado para de ouvir', async () => {
+    const speech = new FakeSpeechToText()
+    const { avatar, user, send } = setup(new FakeSignAvatar(), speech)
+
+    await user.click(mic())
+    act(() => speech.final('bom dia'))
+    await user.click(send)
+
+    expect(speech.listening).toBe(false)
+    await waitFor(() => expect(avatar.signed).toEqual(['bom dia']))
+  })
+
+  it.each([
+    ['not-allowed', 'Microfone bloqueado'],
+    ['no-speech', 'Não ouvi nada'],
+  ] as const)('mostra o erro "%s"', async (kind, message) => {
+    const speech = new FakeSpeechToText()
+    const { user } = setup(new FakeSignAvatar(), speech)
+
+    await user.click(mic())
+    act(() => {
+      speech.error(kind)
+      speech.end()
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+
+    // Tentar de novo limpa o erro.
+    await user.click(mic())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

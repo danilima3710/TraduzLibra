@@ -71,6 +71,23 @@ export const SigningIcon = () => (
   </Icon>
 )
 
+/** Microfone: falar. */
+export const MicIcon = () => (
+  <Icon>
+    <rect x="9" y="2" width="6" height="12" rx="3" />
+    <path d="M5 10a7 7 0 0 0 14 0" />
+    <path d="M12 17v5" />
+    <path d="M8 22h8" />
+  </Icon>
+)
+
+/** Quadrado: parar. */
+export const StopIcon = () => (
+  <Icon>
+    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+  </Icon>
+)
+
 /** Triângulo com exclamação: erro. */
 export const AlertIcon = () => (
   <Icon>

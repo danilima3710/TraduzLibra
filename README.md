@@ -11,6 +11,17 @@ App web que traduz **Libras → português** (câmera, reconhecimento no própri
 
 https://danilima3710.github.io/TraduzLibra/ (publicada a cada merge na `main`)
 
+## Navegadores
+
+| Navegador | Texto → avatar | Fala → texto | Observação |
+| --- | --- | --- | --- |
+| Chrome / Edge (desktop) | Sim | Sim | O áudio da fala é reconhecido em servidores do Google |
+| Chrome (Android) | A testar | A testar | Alvo do P0 ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)) |
+| Safari (iOS / macOS) | A testar | A testar | Tem `webkitSpeechRecognition`, mas ainda não foi testado |
+| Firefox | Sim | Não | Sem reconhecimento de fala: o ícone do microfone não aparece e o campo de texto continua funcionando |
+
+O microfone e, mais tarde, a câmera só funcionam em HTTPS ou em `localhost`.
+
 ## Rodar localmente
 
 Requer Node.js 26 ou mais recente.
