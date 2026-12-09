@@ -36,9 +36,9 @@ App web para uma pessoa surda e uma pessoa ouvinte conversarem na mesma tela:
 Tudo roda no navegador; não há servidor próprio ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)). O site é estático, publicado no GitHub Pages a cada merge na `main`.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Aparelho["Navegador (no aparelho)"]
-    direction LR
+    direction TB
     cam["Câmera"] --> mp["MediaPipe<br/>21 pontos por mão"]
     mp --> est["Máquina de estados<br/>do reconhecimento"]
     mp -. fase 2 .-> modelo["Modelo ONNX<br/>sinais → palavras"]
