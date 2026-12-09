@@ -11,6 +11,8 @@ App web que traduz **Libras → português** (câmera, reconhecimento no própri
 
 https://danilima3710.github.io/TraduzLibra/ (publicada a cada merge na `main`)
 
+O que fica e o que sai do aparelho está em [Sobre e privacidade](https://danilima3710.github.io/TraduzLibra/#sobre) e no [ADR-0011](docs/adr/0011-privacidade-no-aparelho.md). O site publicado tem uma Content-Security-Policy que só libera os domínios do VLibras e do MediaPipe ([`web/csp.ts`](web/csp.ts)).
+
 Medição de desempenho da câmera (spike #2): https://danilima3710.github.io/TraduzLibra/spikes/mediapipe.html. Abra no celular, toque em **Iniciar**, deixe rodar cerca de 20 s com as mãos na frente da câmera e copie o resultado.
 
 ## Navegadores

@@ -147,6 +147,49 @@ export const SpeakerIcon = () => (
   </Icon>
 )
 
+/** "i" em círculo: sobre e privacidade. */
+export const InfoIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  </Icon>
+)
+
+/** Escudo com visto: fica no aparelho. */
+export const ShieldIcon = () => (
+  <Icon>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <path d="m9 12 2 2 4-4" />
+  </Icon>
+)
+
+/** Nuvem com seta para cima: sai do aparelho. */
+export const CloudUpIcon = () => (
+  <Icon>
+    <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
+    <path d="M12 12v9" />
+    <path d="m16 16-4-4-4 4" />
+  </Icon>
+)
+
+/** Seta para baixo: arquivo baixado. */
+export const DownloadIcon = () => (
+  <Icon>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M12 15V3" />
+  </Icon>
+)
+
+/** Seta para a esquerda: voltar. */
+export const BackIcon = () => (
+  <Icon>
+    <path d="m12 19-7-7 7-7" />
+    <path d="M19 12H5" />
+  </Icon>
+)
+
 /** Triângulo com exclamação: erro. */
 export const AlertIcon = () => (
   <Icon>

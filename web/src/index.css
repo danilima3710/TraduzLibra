@@ -73,6 +73,102 @@ body {
   }
 }
 
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--text-h);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.header-link:hover {
+  border-color: var(--primary);
+}
+
+.header-link:focus-visible,
+.panel-title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Sobre e privacidade ---------- */
+
+.about {
+  line-height: 1.5;
+}
+
+.about a {
+  color: var(--primary);
+}
+
+.about-lead {
+  margin: 0 0 16px;
+}
+
+.about-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  font-size: 1rem;
+  color: var(--text-h);
+}
+
+.about-heading--stays {
+  color: var(--ok);
+}
+
+.about-heading--leaves {
+  color: var(--warn);
+}
+
+.about-list,
+.credits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.about-item {
+  display: flex;
+  gap: 12px;
+}
+
+.about-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.about-item h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-h);
+}
+
+.about-item p,
+.about p {
+  margin: 4px 0 0;
+}
+
 .app-header h1 {
   color: var(--text-h);
   font-size: clamp(1.75rem, 7vw, 2.5rem);
