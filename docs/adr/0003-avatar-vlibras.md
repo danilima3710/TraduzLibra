@@ -1,6 +1,6 @@
 # ADR-0003 — Português → Libras pelo widget VLibras, atrás de um adaptador
 
-- **Status:** Aceito (com spike obrigatório na semana 1)
+- **Status:** Aceito — abordagem 2 validada no spike ([#1](https://github.com/danilima3710/TraduzLibra/issues/1), 2026-12-08)
 - **Data:** 2026-12-08
 - **Requisitos:** R1, R2 · Não objetivo "avatar próprio"
 
@@ -44,4 +44,51 @@ O PRD descarta construir um avatar. O [VLibras](https://github.com/spbgovbr-vlib
 
 ## Resultado do spike
 
-_A preencher na semana 1: abordagem que funcionou, navegadores testados, atraso entre envio e início da sinalização._
+Feito em 2026-12-08 com o widget oficial de produção (`https://vlibras.gov.br/app`, versão 7.x, código em Preact dentro de shadow DOM). Página de teste: [`web/spikes/vlibras.html`](../../web/spikes/vlibras.html).
+
+**O que o código do widget mostra**
+- Não existe API pública de `translate(text)`. O carregador expõe só `window.VLibrasWidget.open(auto)` e `toggle()`.
+- Quando está aberto, o widget registra um listener de clique **em fase de captura no `document.body`**. Ao receber um clique num elemento com texto, ele chama o serviço de tradução, recebe a glosa e manda o player tocar.
+- O player é um Unity WebGL num `iframe` de `vlibras.gov.br`. Ele avisa o estado por `postMessage` para a página (`{ type: "unity_event", event, data }`), com os eventos `on_load_player`, `on_playing_state_change`, `counter_gloss` e `finish_welcome`.
+- O antigo `vlibras-player-webjs` exige build próprio e hospedar os arquivos Unity. Foi descartado.
+
+**Abordagem que funcionou: a 2 (clique sintético)**
+1. Carregar `vlibras-plugin.js`, criar `new VLibras.Widget(path)` e chamar `VLibrasWidget.open(true)`. Funciona sem gesto do usuário.
+2. Para sinalizar: escrever a frase num elemento visível da página (a "legenda" da fala) e disparar nele `new MouseEvent("click", { bubbles: true, cancelable: true })`.
+3. Saber quando começou e terminou: ouvir no `window` os `unity_event` do tipo `on_playing_state_change`. O primeiro valor do array é `"True"` enquanto toca.
+
+**Medições** (Chromium do painel do Claude Code, desktop e emulação 375×812)
+
+| Medida | Resultado |
+| --- | --- |
+| Carregar o player depois de `open()` | ≈ 4 s, incluindo a animação de boas-vindas, que pode ser interrompida pelo primeiro envio |
+| Serviço de tradução (`traducao2.vlibras.gov.br/translate`) | 27 a 121 ms |
+| Do envio ao início da sinalização | 35 a 185 ms |
+| Duração de uma frase curta, como "Onde fica o banheiro?", em 1x | 11 a 13 s |
+| Três frases em fila | 36 s no total, em ordem e sem cliques do usuário |
+
+**Achados que mudam a implementação**
+- **Cada envio interrompe a frase em andamento**, porque o widget chama `stop()`. O `VLibrasAvatar` precisa de **fila**: só envia a próxima frase quando o estado volta a "parado" **depois** de ter tocado. O "parado" emitido pelo próprio `stop()` deve ser ignorado.
+- **O widget engole os cliques do app enquanto está aberto.** Verificado: um botão comum não recebe o clique e o texto dele é traduzido. A proteção que funcionou foi um listener em captura no `window`, que roda antes do widget e marca os cliques nos controles do app com a flag interna `__vlibrasSyntheticClick`, que o widget ignora. Essa flag não é API pública: se uma versão nova do widget mudar o nome, os botões do app param de funcionar. Por isso precisa de um teste de fumaça (abaixo).
+- **Ritmo:** cerca de 1 s por sinal em 1x. Uma conversa precisa de controle de velocidade, que o widget já oferece e o app pode deixar para o usuário.
+- **Celular:** a janela flutuante do avatar cobre o campo de texto e o botão de enviar. O layout precisa reservar espaço para ela (ADR-0012).
+- **Domínios acessados pela página:** `vlibras.gov.br` (script e iframe), `traducao2.vlibras.gov.br` (tradução) e `cdn.jsdelivr.net` (carregado pelo widget). Entram na política de segurança do ADR-0011. O dicionário de sinais é baixado dentro do iframe.
+- O widget inclui o PostHog, uma ferramenta de analytics, controlado por um banner de consentimento próprio. Isso precisa constar na tela "Sobre" (ADR-0011).
+
+**Não testado:** aparelho Android real e Safari iOS. Fica como verificação manual antes de fechar a fase 1.
+
+**Interface revisada**
+
+```ts
+interface SignAvatar {
+  load(): Promise<void>;                       // open() + espera on_load_player
+  translate(text: string): Promise<void>;      // entra na fila; resolve quando termina de sinalizar
+  cancel(): void;                              // limpa a fila e para
+  setSpeed(speed: number): void;
+  onStateChange(cb: (s: "loading" | "ready" | "signing" | "error") => void): void;
+}
+```
+
+**Riscos aceitos e mitigação**
+- A integração depende de detalhes internos do widget: a captura de clique, a flag e o formato do `postMessage`. Mitigação: um teste E2E de fumaça (Playwright) contra o widget de produção, rodando agendado no CI e não em todo PR, que confirma que um envio gera `on_playing_state_change` "True" e que um botão do app continua clicável.
+- Se quebrar, o plano B continua valendo: a pessoa toca na legenda para traduzir.

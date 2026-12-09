@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spike #1: disparo automático do VLibras</title>
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 720px; }
+      #controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      #controls input { flex: 1 1 240px; font: inherit; padding: 8px; }
+      #controls button { font: inherit; padding: 8px 12px; }
+      #caption { font-size: 1.4rem; padding: 12px; border: 2px dashed #888; border-radius: 8px; min-height: 1.4em; }
+      #log { font: 12px/1.4 ui-monospace, monospace; background: #f4f4f4; padding: 8px; height: 280px; overflow: auto; white-space: pre-wrap; }
+      @media (prefers-color-scheme: dark) { body { background: #16171d; color: #ddd; } #log { background: #222; } }
+    </style>
+  </head>
+  <body>
+    <h1>Spike #1: VLibras automático</h1>
+    <p>Abordagem 2 do ADR-0003: o widget oficial captura cliques no texto da página; o app dispara um clique sintético num elemento com a frase.</p>
+
+    <div id="controls">
+      <button id="open" type="button">1. Abrir avatar</button>
+      <input id="text" value="Bom dia, tudo bem com você?" aria-label="Frase" />
+      <button id="send" type="button">2. Enviar</button>
+      <button id="sequence" type="button">3. Três frases seguidas</button>
+    </div>
+
+    <p id="caption" aria-live="polite"></p>
+    <div id="log"></div>
+
+    <script>
+      const VLIBRAS_PATH = 'https://vlibras.gov.br/app'
+      // Constante interna do widget (src/widget/utils/text-capture/index.ts): cliques marcados com ela são ignorados pela captura de texto.
+      const SYNTHETIC_CLICK_FLAG = '__vlibrasSyntheticClick'
+
+      const $ = (id) => document.getElementById(id)
+      const t0 = performance.now()
+      const log = (msg) => {
+        const line = `${((performance.now() - t0) / 1000).toFixed(2).padStart(7)}s  ${msg}\n`
+        $('log').textContent += line
+        $('log').scrollTop = $('log').scrollHeight
+        console.log('[spike]', msg)
+      }
+      window.__spikeLog = () => $('log').textContent
+
+      // Proteção: enquanto o widget está aberto, ele intercepta (preventDefault + stopPropagation) cliques em
+      // qualquer texto ou botão da página. Marcamos os cliques nos controles do app para ele ignorar.
+      window.addEventListener('click', (e) => {
+        if (e.target instanceof Element && e.target.closest('#controls')) {
+          Object.defineProperty(e, SYNTHETIC_CLICK_FLAG, { value: true })
+        }
+      }, true)
+
+      // Eventos que o player Unity envia por postMessage (UNITY_EVENTS em src/player/constants/unity.ts).
+      let pending = null
+      let loaded = false
+      window.addEventListener('message', (e) => {
+        const d = e.data
+        if (!d || d.type !== 'unity_event') return
+        if (d.event === 'update_progress') return
+        log(`unity_event ${d.event} ${JSON.stringify(d.data)}`)
+        if (d.event === 'on_load_player') { loaded = true; log('PLAYER CARREGADO') }
+        if (d.event === 'on_playing_state_change' && pending && String(d.data).toLowerCase().startsWith('true')) {
+          log(`>>> sinalização começou ${Math.round(performance.now() - pending.at)} ms após o envio de "${pending.text}"`)
+          pending.resolve()
+          pending = null
+        }
+      })
+
+      // Carrega o widget oficial, sem cópia do código (ADR-0003).
+      const s = document.createElement('script')
+      s.src = `${VLIBRAS_PATH}/vlibras-plugin.js`
+      s.onload = () => {
+        log('vlibras-plugin.js carregado')
+        new window.VLibras.Widget(VLIBRAS_PATH)
+      }
+      s.onerror = () => log('ERRO ao carregar vlibras-plugin.js')
+      document.head.appendChild(s)
+
+      $('open').addEventListener('click', () => {
+        if (!window.VLibrasWidget?.open) return log('VLibrasWidget.open ainda não existe')
+        window.VLibrasWidget.open(true)
+        log('VLibrasWidget.open(true) chamado')
+      })
+
+      function signText(text) {
+        const caption = $('caption')
+        caption.textContent = text
+        return new Promise((resolve) => {
+          pending = { text, at: performance.now(), resolve }
+          const ev = new MouseEvent('click', { bubbles: true, cancelable: true, view: window })
+          caption.dispatchEvent(ev)
+          log(`clique sintético em #caption: "${text}" (defaultPrevented=${ev.defaultPrevented})`)
+          setTimeout(() => { if (pending?.text === text) { log(`!!! sem início de sinalização em 15 s para "${text}"`); pending = null; resolve() } }, 15000)
+        })
+      }
+      window.__spikeSign = signText
+
+      $('send').addEventListener('click', () => signText($('text').value))
+
+      // Cada envio chama stop() no player, que interrompe a frase atual. Por isso o app precisa de fila:
+      // só envia a próxima depois que a atual terminar (estado volta a "False" DEPOIS de ter tocado).
+      const waitIdle = () => new Promise((resolve) => {
+        const h = (e) => {
+          if (e.data?.type === 'unity_event' && e.data.event === 'on_playing_state_change' && String(e.data.data).toLowerCase().startsWith('false')) {
+            window.removeEventListener('message', h); resolve()
+          }
+        }
+        window.addEventListener('message', h)
+      })
+
+      // Tempo das chamadas ao serviço de tradução do VLibras.
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (e.name.includes('/translate')) log(`requisição de tradução: ${Math.round(e.duration)} ms`)
+        }
+      }).observe({ type: 'resource', buffered: false })
+
+      $('sequence').addEventListener('click', async () => {
+        const start = performance.now()
+        for (const t of ['Oi, meu nome é Ana.', 'Onde fica o banheiro?', 'Obrigado pela ajuda.']) {
+          await signText(t)       // resolve quando começa a tocar
+          await waitIdle()        // só então espera terminar
+          log(`terminou "${t}"`)
+        }
+        log(`sequência completa em ${((performance.now() - start) / 1000).toFixed(1)} s`)
+      })
+    </script>
+  </body>
+</html>
