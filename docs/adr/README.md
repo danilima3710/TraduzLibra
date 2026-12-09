@@ -20,7 +20,7 @@ Cada ADR registra uma decisão: contexto, o que foi decidido, alternativas desca
 | [0009](0009-dados-e-licencas.md) | MINDS-Libras como única base de treino no P0 | R3, R10 | Aceito (licença a confirmar) |
 | [0010](0010-avaliacao-por-pessoa-nao-vista.md) | Avaliação deixando uma pessoa de fora, com resultados no repositório | Métricas, Objetivo 4 | Aceito |
 | [0011](0011-privacidade-no-aparelho.md) | Vídeo só no aparelho, garantido por arquitetura e CSP | R7 | Aceito |
-| [0012](0012-interface-por-icones-e-estados.md) | Interface por ícones e uma máquina de estados visível | R5, R6 | Proposto |
+| [0012](0012-interface-por-icones-e-estados.md) | Interface por ícones e uma máquina de estados visível | R5, R6 | Aceito (#8) |
 
 ## Visão geral
 

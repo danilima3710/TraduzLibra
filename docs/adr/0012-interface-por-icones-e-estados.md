@@ -1,6 +1,7 @@
 # ADR-0012 — Interface por ícones e uma máquina de estados visível
 
-- **Status:** Proposto
+- **Status:** Aceito: implementado na [#8](https://github.com/danilima3710/TraduzLibra/issues/8) (`web/src/recognition/recognitionMachine.ts`, `web/src/ui/SignerPanel.tsx`). Os eventos do reconhecedor chegam na fase 2.
+- **Nota de layout (#8):** a janela do VLibras é fixa e fica fora do fluxo da página. No desktop, o app reserva uma coluna de 300 px à direita. No celular, um CSS injetado no widget o leva para o rodapé, e o app reserva 373 px embaixo. Esse CSS depende de `#vlibras-app` e da classe `top-1/2`, que não são API pública; se mudarem, o widget volta à posição padrão (no meio da tela).
 - **Data:** 2026-12-08
 - **Requisitos:** R5, R6 · Histórias da pessoa surda
 

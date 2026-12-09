@@ -94,6 +94,27 @@ describe('VLibrasAvatar', () => {
       await expect(avatar.load()).rejects.toThrow('rede fora')
       expect(avatar.state).toBe('error')
     })
+
+    it('aplica widgetStyles no shadow root do widget quando ele aparece', async () => {
+      const widget = fakeWidget()
+      const avatar = new VLibrasAvatar({ path: PATH, loadScript: widget.loadScript, widgetStyles: '#x{}' })
+      const loading = avatar.load()
+      await vi.advanceTimersByTimeAsync(0)
+
+      // O widget cria o host depois de carregar o próprio módulo.
+      const host = document.createElement('div')
+      host.id = 'vlibras-app-root'
+      const root = host.attachShadow({ mode: 'open' })
+      document.body.appendChild(host)
+      await vi.advanceTimersByTimeAsync(0)
+
+      unity('on_load_player')
+      await loading
+
+      const styles = root.querySelectorAll('style[data-traduzlibra]')
+      expect(styles).toHaveLength(1)
+      expect(styles[0].textContent).toBe('#x{}')
+    })
   })
 
   describe('translate()', () => {

@@ -88,6 +88,65 @@ export const StopIcon = () => (
   </Icon>
 )
 
+/** Câmera de vídeo: ligar câmera. */
+export const CameraIcon = () => (
+  <Icon>
+    <path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11" />
+    <rect x="2" y="6" width="14" height="12" rx="2" />
+  </Icon>
+)
+
+/** Câmera cortada: câmera desligada. */
+export const CameraOffIcon = () => (
+  <Icon>
+    <path d="M10.7 6H14a2 2 0 0 1 2 2v3.3l1 1L22 7v10" />
+    <path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2" />
+    <path d="m2 2 20 20" />
+  </Icon>
+)
+
+/** Visto: sinal reconhecido. */
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M20 6 9 17l-5-5" />
+  </Icon>
+)
+
+/** Ponto de interrogação em círculo: não entendi. */
+export const QuestionIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+    <path d="M12 17h.01" />
+  </Icon>
+)
+
+/** X: remover. */
+export const XIcon = () => (
+  <Icon>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </Icon>
+)
+
+/** Lixeira: limpar. */
+export const TrashIcon = () => (
+  <Icon>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </Icon>
+)
+
+/** Alto-falante com ondas: português → Libras (quem fala). */
+export const SpeakerIcon = () => (
+  <Icon>
+    <path d="M11 5 6 9H2v6h4l5 4V5z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+    <path d="M19 5a10 10 0 0 1 0 14" />
+  </Icon>
+)
+
 /** Triângulo com exclamação: erro. */
 export const AlertIcon = () => (
   <Icon>
