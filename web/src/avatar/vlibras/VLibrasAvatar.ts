@@ -26,7 +26,11 @@ export interface VLibrasAvatarOptions {
   window?: Window
   /** Carrega um script. Padrão: injeta `<script>` no `<head>`. */
   loadScript?: (src: string) => Promise<void>
-  /** Tempo máximo até o player avisar que carregou. */
+  /**
+   * Tempo máximo até o player avisar que carregou. Padrão: 90 s. Na primeira visita, sem
+   * cache, o player Unity passou de 30 s (#10); com cache, leva uns 4 s. Sem rede, o
+   * script falha antes e este limite não chega a valer.
+   */
   loadTimeoutMs?: number
   /** Tempo máximo entre o envio e o início da sinalização. */
   startTimeoutMs?: number
@@ -107,7 +111,7 @@ export class VLibrasAvatar extends QueuedSignAvatar {
     this.#path = (options.path ?? VLIBRAS_DEFAULT_PATH).replace(/\/+$/, '')
     this.#origin = new URL(this.#path).origin
     this.#loadScript = options.loadScript ?? ((src) => injectScript(this.#win.document, src))
-    this.#loadTimeoutMs = options.loadTimeoutMs ?? 30_000
+    this.#loadTimeoutMs = options.loadTimeoutMs ?? 90_000
     this.#startTimeoutMs = options.startTimeoutMs ?? 15_000
     this.#signTimeoutMs = options.signTimeoutMs ?? 120_000
     this.#widgetStyles = options.widgetStyles

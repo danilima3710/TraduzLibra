@@ -1,30 +1,116 @@
 # TraduzLibra
 
-App web que traduz **Libras → português** (câmera, reconhecimento no próprio aparelho) e **português → Libras** (texto ou fala sinalizados por avatar VLibras) na mesma conversa.
+[![web](https://github.com/danilima3710/TraduzLibra/actions/workflows/web.yml/badge.svg)](https://github.com/danilima3710/TraduzLibra/actions/workflows/web.yml)
 
-> Projeto de portfólio em desenvolvimento. Não substitui intérpretes.
+App web para uma pessoa surda e uma pessoa ouvinte conversarem na mesma tela:
 
-- [PRD](PRD%20Tradutor%20de%20Libras.md): problema, objetivos, requisitos e métricas
-- [ADRs](docs/adr/README.md): decisões de arquitetura
+- **Português → Libras:** a pessoa ouvinte digita ou fala, e um avatar (VLibras) sinaliza.
+- **Libras → português:** a câmera acompanha as mãos da pessoa surda, no próprio aparelho, e os sinais reconhecidos viram texto. *Hoje o app já detecta as mãos; o reconhecimento dos sinais é a fase 2.*
 
-## Demonstração
+> Projeto de portfólio em desenvolvimento. **Não substitui intérpretes.**
 
-https://danilima3710.github.io/TraduzLibra/ (publicada a cada merge na `main`)
+**Demonstração:** https://danilima3710.github.io/TraduzLibra/
 
-O que fica e o que sai do aparelho está em [Sobre e privacidade](https://danilima3710.github.io/TraduzLibra/#sobre) e no [ADR-0011](docs/adr/0011-privacidade-no-aparelho.md). O site publicado tem uma Content-Security-Policy que só libera os domínios do VLibras e do MediaPipe ([`web/csp.ts`](web/csp.ts)).
+| Conversa: a frase digitada é sinalizada pelo avatar | Sobre e privacidade: o que fica e o que sai do aparelho |
+| --- | --- |
+| ![Tela de conversa com o avatar do VLibras sinalizando "Bom dia, tudo bem?"](docs/images/conversa-avatar.jpg) | ![Tela Sobre e privacidade](docs/images/sobre-privacidade.jpg) |
 
-Medição de desempenho da câmera (spike #2): https://danilima3710.github.io/TraduzLibra/spikes/mediapipe.html. Abra no celular, toque em **Iniciar**, deixe rodar cerca de 20 s com as mãos na frente da câmera e copie o resultado.
+## O que já funciona (fase 1)
+
+| | Requisito | Como funciona |
+| --- | --- | --- |
+| Texto → Libras | R1 | A frase vai para uma fila e o avatar VLibras sinaliza uma por vez, com o estado visível ("Carregando", "Sinalizando", "Avatar pronto", erro) |
+| Fala → texto → Libras | R2 | O microfone usa o reconhecimento de fala do navegador (pt-BR). O texto aparece no campo para conferir antes de enviar; nada vai ao avatar sozinho |
+| Tela de conversa | R6 | Os dois lados na mesma tela, por ícones, com estados que nunca dependem só da cor |
+| Mãos na câmera | R3 (início) | O MediaPipe encontra as mãos a cada quadro e desenha o esqueleto delas. Medido no iPhone a 27,5 quadros/s (meta: 15) |
+| Privacidade | R7 | A imagem não sai do aparelho; uma Content-Security-Policy limita os destinos da rede, e há uma tela "Sobre e privacidade" |
+
+**Próximas fases** ([PRD](PRD%20Tradutor%20de%20Libras.md), [board](https://github.com/users/danilima3710/projects/1)):
+
+- **Fase 2:** reconhecer 20 sinais isolados com um modelo treinado sobre os pontos das mãos e do corpo, avaliado com pessoas que não estavam no treino.
+- **Fase 3:** sequências de sinais sem pausa.
+- **Fase 4:** conversa natural.
+
+## Arquitetura
+
+Tudo roda no navegador; não há servidor próprio ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)). O site é estático, publicado no GitHub Pages a cada merge na `main`.
+
+```mermaid
+flowchart TB
+  subgraph Aparelho["Navegador (no aparelho)"]
+    direction TB
+    cam["Câmera"] --> mp["MediaPipe<br/>21 pontos por mão"]
+    mp --> est["Máquina de estados<br/>do reconhecimento"]
+    mp -. fase 2 .-> modelo["Modelo ONNX<br/>sinais → palavras"]
+    modelo -.-> est
+    est --> ui["Tela de conversa"]
+    ui --> fila["Fila de frases"]
+    mic["Microfone"] --> fala["Reconhecimento<br/>de fala do navegador"]
+    fala --> ui
+  end
+
+  fila -- "texto da frase" --> vlibras["VLibras<br/>(Governo Federal)"]
+  vlibras -- "avatar sinaliza" --> ui
+  fala -. "áudio, conforme o navegador" .-> nuvem["Servidor de fala<br/>(Google / Microsoft)"]
+  cdn["jsDelivr / Google Storage"] -- "WASM e modelos (só download)" --> mp
+```
+
+**A imagem da câmera nunca sai do aparelho.** Saem só o texto enviado ao VLibras e, se o microfone for usado, o áudio que o navegador manda para o próprio serviço de reconhecimento.
+
+Cada decisão está registrada num ADR ([índice](docs/adr/README.md)):
+
+| ADR | Decisão |
+| --- | --- |
+| [0003](docs/adr/0003-avatar-vlibras.md) | Avatar VLibras pelo widget oficial: frase enviada por um clique sintético e fila, porque cada envio interrompe a frase anterior |
+| [0004](docs/adr/0004-fala-para-texto-web-speech.md) | Fala → texto com a Web Speech API, sempre editável antes de enviar |
+| [0005](docs/adr/0005-reconhecimento-por-pontos-do-corpo.md) | Reconhecer sinais a partir de pontos do corpo (MediaPipe), não de pixels. Medido no iPhone e no PC |
+| [0006](docs/adr/0006-modelo-temporal-e-runtime-onnx.md) | Modelo temporal pequeno (PyTorch → ONNX Runtime Web). Um modelo de teste do tamanho previsto roda em 6 ms no iPhone |
+| [0011](docs/adr/0011-privacidade-no-aparelho.md) | Vídeo só no aparelho, garantido pela arquitetura e pela CSP |
+| [0012](docs/adr/0012-interface-por-icones-e-estados.md) | Interface por ícones e máquina de estados visível |
+
+### Código
+
+```
+web/
+  src/
+    avatar/        SignAvatar (interface), fila e integração com o VLibras
+    speech/        fala → texto (Web Speech API)
+    hands/         detector de mãos (MediaPipe), presença e desenho do esqueleto
+    recognition/   câmera e máquina de estados do reconhecimento (redutor puro)
+    ui/            telas e componentes
+  spikes/          páginas de teste manual (VLibras, MediaPipe + ONNX)
+  csp.ts           Content-Security-Policy inserida no build
+docs/adr/          decisões de arquitetura
+```
+
+Cada integração externa (avatar, fala, detector de mãos) fica atrás de uma interface com uma versão falsa para os testes. A interface é testada sem rede, sem câmera e sem microfone.
 
 ## Navegadores
 
 | Navegador | Texto → avatar | Fala → texto | Câmera e mãos | Observação |
 | --- | --- | --- | --- | --- |
-| Chrome / Edge (desktop) | Sim | Sim | Sim (60 quadros/s na GPU) | O áudio da fala é reconhecido em servidores do Google |
-| Chrome (Android) | A testar | A testar | A testar | Alvo do P0 ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)) |
+| Chrome / Edge (desktop) | Sim | Sim | Sim (60 quadros/s na GPU) | O áudio da fala é reconhecido em servidores do Google ou da Microsoft |
+| Chrome (Android) | A testar | A testar | A testar | Alvo principal ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)) |
 | Safari (iOS) | A testar | A testar | Sim (27,5 quadros/s no iPhone) | Medido no spike #2 ([ADR-0005](docs/adr/0005-reconhecimento-por-pontos-do-corpo.md)) |
-| Firefox | Sim | Não | A testar | Sem reconhecimento de fala: o ícone do microfone não aparece e o campo de texto continua funcionando |
+| Firefox | Sim | Não | A testar | Sem reconhecimento de fala: o microfone não aparece e o campo de texto continua funcionando |
 
-O microfone e a câmera só funcionam em HTTPS ou em `localhost`. Ao ligar a câmera, o app baixa o detector de mãos (MediaPipe, cerca de 15 MB na primeira vez); a imagem não sai do aparelho.
+O microfone e a câmera só funcionam em HTTPS ou em `localhost`.
+
+## Limites conhecidos
+
+- **Qualidade da tradução para Libras:** é a do VLibras, uma tradução automática. Palavras fora do dicionário viram datilologia (soletradas letra a letra), e a gramática de Libras nem sempre é respeitada. Para conversas importantes, um intérprete continua sendo necessário.
+- **Controle do avatar:** o widget não tem API pública. A frase é enviada por um clique sintético que depende de um detalhe interno do VLibras ([ADR-0003](docs/adr/0003-avatar-vlibras.md)), e não dá para mudar a velocidade nem interromper o sinal em andamento.
+- **Primeira visita lenta:** o player do avatar pode levar mais de 30 s para carregar sem cache (cerca de 4 s depois), e o detector de mãos baixa cerca de 15 MB ao ligar a câmera pela primeira vez.
+- **Avatar no celular:** a janela do avatar fica fixa no rodapé e cobre parte da tela até você rolar a página.
+- **Sinais em Libras:** o app ainda não traduz sinais; ele só encontra as mãos. O reconhecimento é a fase 2.
+- **Dependência de serviços externos:** VLibras (tradução e avatar) e, para a fala, o serviço do navegador. O app ainda não funciona sem internet.
+- **Testes:** Chrome Android ainda não foi testado, e ainda falta o teste com pessoas surdas ([#14](https://github.com/danilima3710/TraduzLibra/issues/14)).
+
+## Privacidade
+
+Detalhes na tela [Sobre e privacidade](https://danilima3710.github.io/TraduzLibra/#sobre) e no [ADR-0011](docs/adr/0011-privacidade-no-aparelho.md). O site publicado tem uma Content-Security-Policy ([`web/csp.ts`](web/csp.ts)) que só libera os domínios do VLibras e os de onde o MediaPipe é baixado. Ela também bloqueia a telemetria que o MediaPipe tenta enviar ao Google.
+
+A janela do avatar é do VLibras, e a política deste site não vale dentro dela: o aviso de coleta de dados anônimos que aparece ali é uma escolha que vale para o VLibras.
 
 ## Rodar localmente
 
@@ -33,12 +119,17 @@ Requer Node.js 26 ou mais recente.
 ```bash
 cd web
 npm install
-npm run dev      # servidor local em http://localhost:5173/TraduzLibra/
-npm run lint     # oxlint
+npm run dev      # http://localhost:5173/TraduzLibra/ (sem CSP)
 npm test         # vitest
-npm run build    # gera web/dist
+npm run lint     # oxlint
+npm run build    # gera web/dist, com a CSP
+npm run preview  # serve o build em http://localhost:4173/TraduzLibra/
 ```
 
-## Status
+A página de medição do spike #2 fica em `/TraduzLibra/spikes/mediapipe.html` (localmente ou [no site publicado](https://danilima3710.github.io/TraduzLibra/spikes/mediapipe.html)). Abra no celular, toque em **Iniciar**, deixe rodar cerca de 20 s com as mãos na frente da câmera e copie o resultado.
 
-Fase 1 (português → Libras) em andamento. O progresso está no [board do projeto](https://github.com/users/danilima3710/projects/1).
+## Créditos
+
+- **Avatar e tradução para Libras:** [VLibras](https://www.gov.br/governodigital/pt-br/vlibras), do Governo Federal, software livre sob [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html). Usado sem modificações ([código-fonte](https://github.com/spbgovbr-vlibras)).
+- **Detector de mãos e do corpo:** [MediaPipe](https://github.com/google-ai-edge/mediapipe), do Google, sob Apache-2.0.
+- **Inferência do modelo:** [ONNX Runtime Web](https://github.com/microsoft/onnxruntime), sob MIT.

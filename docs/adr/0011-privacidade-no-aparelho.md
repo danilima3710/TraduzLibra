@@ -22,7 +22,7 @@ R7: o vídeo é processado no aparelho e não é gravado nem enviado. Uma promes
 
   **Implementado na #9** (`web/csp.ts`, inserida no build por um plugin do Vite; o `npm run dev` fica sem CSP, porque usa scripts inline). Achados ao validar o build com a CSP:
   - **Arquivos do widget:** o VLibras também busca ícones e fontes no `cdn.jsdelivr.net` (`img-src`, `font-src`, `style-src`), conforme a versão publicada.
-  - **PostHog:** o script do widget envia para `us.i.posthog.com`. Esse domínio não está liberado, então qualquer envio é bloqueado. Na validação, o widget não tentou enviar.
+  - **PostHog:** o script do widget que roda nesta página cita `us.i.posthog.com`, que não está liberado; se o envio partir daqui, é bloqueado. **Correção na #10:** o aviso de consentimento ("Podemos coletar dados anônimos de uso…") aparece dentro do iframe do player (`vlibras.gov.br`), e a nossa CSP não vale dentro dele. Por isso a tela Sobre não promete bloqueio: diz que a escolha no aviso vale para o VLibras. Na validação, o PostHog não tentou enviar pela nossa página.
   - **Telemetria do MediaPipe:** o MediaPipe tenta enviar estatísticas de uso para `odml.pa.googleapis.com/v1/log`. Isso foi visto ao fechar o detector, na página do spike, e a CSP bloqueou. O detector continua funcionando.
   - **Validação:** com a CSP ativa, o avatar carregou e sinalizou e o detector de mãos rodou, sem nenhuma outra violação.
 - **Sem analytics próprios** no P0. O widget VLibras traz PostHog com banner de consentimento próprio; a tela "Sobre" deve dizer isso.
