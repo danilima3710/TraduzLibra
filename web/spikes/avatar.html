@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teste manual: VLibrasAvatar</title>
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 720px; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      input { flex: 1 1 240px; font: inherit; padding: 8px; }
+      button { font: inherit; padding: 8px 12px; }
+      #state { font-weight: bold; }
+      #log { font: 12px/1.4 ui-monospace, monospace; background: #f4f4f4; padding: 8px; height: 240px; overflow: auto; white-space: pre-wrap; }
+      @media (prefers-color-scheme: dark) { body { background: #16171d; color: #ddd; } #log { background: #222; } }
+    </style>
+  </head>
+  <body>
+    <h1>VLibrasAvatar (teste manual)</h1>
+    <p>Usa <code>src/avatar</code> contra o widget de produção. Estado: <span id="state">idle</span></p>
+    <div class="row">
+      <button id="load" type="button">Carregar</button>
+      <input id="text" value="Bom dia, tudo bem?" aria-label="Frase" />
+      <button id="send" type="button">Enviar</button>
+      <button id="three" type="button">Três seguidas</button>
+      <button id="cancel" type="button">Cancelar</button>
+    </div>
+    <div id="log"></div>
+
+    <script type="module">
+      import { VLibrasAvatar } from '/src/avatar/index.ts'
+
+      const $ = (id) => document.getElementById(id)
+      const t0 = performance.now()
+      const log = (msg) => {
+        $('log').textContent += `${((performance.now() - t0) / 1000).toFixed(2).padStart(7)}s  ${msg}\n`
+        $('log').scrollTop = $('log').scrollHeight
+      }
+      window.__log = () => $('log').textContent
+
+      const avatar = new VLibrasAvatar()
+      window.__avatar = avatar
+      avatar.onStateChange((s) => { $('state').textContent = s; log(`estado: ${s}`) })
+
+      const sign = async (text) => {
+        const at = performance.now()
+        log(`enviado "${text}"`)
+        const result = await avatar.translate(text)
+        log(`"${text}" → ${result} em ${((performance.now() - at) / 1000).toFixed(1)} s`)
+      }
+
+      // Contador de cliques nos botões: prova que a proteção deixa o app funcionar com o widget aberto.
+      let appClicks = 0
+      for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => { appClicks++ })
+      window.__appClicks = () => appClicks
+
+      $('load').addEventListener('click', () => avatar.load().then(() => log('load() ok'), (e) => log(`load() falhou: ${e.message}`)))
+      $('send').addEventListener('click', () => sign($('text').value))
+      $('three').addEventListener('click', () => { for (const t of ['Oi, meu nome é Ana.', 'Onde fica o banheiro?', 'Obrigado.']) void sign(t) })
+      $('cancel').addEventListener('click', () => { avatar.cancel(); log('cancel()') })
+    </script>
+  </body>
+</html>
