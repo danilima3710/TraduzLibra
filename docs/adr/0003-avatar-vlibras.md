@@ -73,7 +73,8 @@ Feito em 2026-12-08 com o widget oficial de produção (`https://vlibras.gov.br/
 - **Ritmo:** cerca de 1 s por sinal em 1x. Uma conversa precisa de controle de velocidade, que o widget já oferece e o app pode deixar para o usuário.
 - **Celular:** a janela flutuante do avatar cobre o campo de texto e o botão de enviar. O layout precisa reservar espaço para ela (ADR-0012).
 - **Domínios acessados pela página:** `vlibras.gov.br` (script e iframe), `traducao2.vlibras.gov.br` (tradução) e `cdn.jsdelivr.net` (carregado pelo widget). Entram na política de segurança do ADR-0011. O dicionário de sinais é baixado dentro do iframe.
-- O widget inclui o PostHog, uma ferramenta de analytics, controlado por um banner de consentimento próprio. Isso precisa constar na tela "Sobre" (ADR-0011).
+- O widget inclui o PostHog, uma ferramenta de analytics, controlado por um banner de consentimento próprio. Isso precisa constar na tela "Sobre" (ADR-0011). O banner aparece dentro do iframe do player.
+- **Tempo de carregamento (#10):** na primeira visita, sem cache, o player levou mais de 30 s para avisar `on_load_player`; com cache, cerca de 4 s. O limite padrão passou de 30 s para 90 s. Uma nova tentativa depois de esgotar o tempo criaria um segundo widget, então o limite precisa cobrir a primeira carga.
 
 **Não testado:** aparelho Android real e Safari iOS. Fica como verificação manual antes de fechar a fase 1.
 
