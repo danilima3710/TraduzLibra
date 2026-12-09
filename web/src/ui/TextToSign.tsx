@@ -64,11 +64,7 @@ export function TextToSign({ avatar, speech }: TextToSignProps) {
   const status = STATUS[state]
 
   return (
-    <section className="text-to-sign" aria-labelledby="text-to-sign-title">
-      <h2 id="text-to-sign-title" className="visually-hidden">
-        Português para Libras
-      </h2>
-
+    <div className="text-to-sign">
       <p className={`avatar-status avatar-status--${state}`} role="status">
         {status.icon}
         <span>{status.label}</span>
@@ -127,6 +123,6 @@ export function TextToSign({ avatar, speech }: TextToSignProps) {
           {lastSent}
         </p>
       )}
-    </section>
+    </div>
   )
 }

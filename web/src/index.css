@@ -10,7 +10,13 @@
   --ok: #1a7f37;
   --busy: #1351b4;
   --error: #b42318;
+  --warn: #b54708;
+  --panel: #fbfbfc;
   --focus: #f5a623;
+
+  /* Tamanho da janela do VLibras, medido no widget de produção (#8). */
+  --avatar-w-desktop: 300px;
+  --avatar-h-mobile: 373px;
 
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
 
@@ -34,6 +40,8 @@
     --ok: #4ac26b;
     --busy: #6ea2f7;
     --error: #f97066;
+    --warn: #fdb022;
+    --panel: #1c1d24;
   }
 }
 
@@ -46,10 +54,23 @@ body {
   min-height: 100svh;
 }
 
+/*
+ * Layout da conversa. A janela do VLibras é fixa e fica fora do fluxo da página:
+ * - celular: o widget vai para o rodapé (VLIBRAS_DOCK_BOTTOM_ON_MOBILE) e reservamos a altura dele embaixo;
+ * - desktop: o widget fica na posição padrão, à direita, e reservamos uma coluna para ele.
+ * O ponto de quebra (768px) é o mesmo do CSS injetado no widget.
+ */
 .app {
   margin: 0 auto;
-  padding: 24px 16px;
-  max-width: 640px;
+  padding: 16px 16px calc(var(--avatar-h-mobile) + 24px);
+  max-width: 1280px;
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  .app {
+    padding: 24px calc(var(--avatar-w-desktop) + 32px) 24px 24px;
+  }
 }
 
 .app-header h1 {
@@ -59,7 +80,192 @@ body {
 }
 
 .app-header p {
-  margin: 0 0 24px;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.conversation {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1100px) {
+  .conversation {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.panel {
+  min-width: 0;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  color: var(--text-h);
+}
+
+/* ---------- Lado da pessoa surda: câmera e reconhecimento (ADR-0012) ---------- */
+
+.camera-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface);
+  border: 4px solid var(--border);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* espelho, como num espelho de verdade */
+}
+
+.camera-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+}
+
+.camera-placeholder svg {
+  width: 56px;
+  height: 56px;
+}
+
+.candidate {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 10px;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgb(0 0 0 / 0.65);
+  border-radius: 8px;
+}
+
+/* Cada estado muda cor E forma da moldura, nunca só a cor. */
+.signer[data-status='no-hands'] .camera-frame {
+  border-color: var(--busy);
+  border-style: dashed;
+}
+
+.signer[data-status='recognizing'] .camera-frame {
+  border-color: var(--busy);
+  animation: frame-pulse 1s ease-in-out infinite alternate;
+}
+
+.signer[data-status='recognized'] .camera-frame {
+  border-color: var(--ok);
+  border-width: 6px;
+}
+
+.signer[data-status='not-understood'] .camera-frame {
+  border-color: var(--warn);
+  border-style: double;
+  border-width: 8px;
+}
+
+.signer[data-status='error'] .camera-frame {
+  border-color: var(--error);
+}
+
+@keyframes frame-pulse {
+  to {
+    border-color: var(--border);
+  }
+}
+
+.recognition-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.recognition-status--no-hands,
+.recognition-status--starting,
+.recognition-status--recognizing {
+  color: var(--busy);
+}
+
+.recognition-status--ready,
+.recognition-status--recognized {
+  color: var(--ok);
+}
+
+.recognition-status--not-understood {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.recognition-status--error {
+  color: var(--error);
+}
+
+.signer-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.icon-button--active {
+  color: var(--primary-text);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.sign-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 2px solid var(--ok);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sign-card svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sign-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 
@@ -203,7 +409,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .icon-spin,
-  .icon-button--listening {
+  .icon-button--listening,
+  .signer[data-status='recognizing'] .camera-frame {
     animation: none;
   }
 }

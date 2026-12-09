@@ -32,7 +32,33 @@ export interface VLibrasAvatarOptions {
   startTimeoutMs?: number
   /** Tempo máximo de sinalização de uma frase. */
   signTimeoutMs?: number
+  /** CSS extra aplicado dentro do widget (ex.: `VLIBRAS_DOCK_BOTTOM_ON_MOBILE`). */
+  widgetStyles?: string
 }
+
+/** Elemento, no DOM da página, que hospeda o widget (shadow root aberto). */
+const WIDGET_HOST_ID = 'vlibras-app-root'
+
+/**
+ * No celular, a janela do avatar fica no meio da tela e cobre o conteúdo. Este CSS a
+ * leva para o rodapé, sem mudar o tamanho (mudar corta os controles do widget); o
+ * layout do app reserva esse espaço (index.css, mesmo ponto de quebra).
+ *
+ * Depende do `#vlibras-app` e da classe `top-1/2` do widget, que não são API pública. A
+ * classe some no modo expandido, então o CSS não interfere nele. Se mudar, o widget
+ * só volta para a posição padrão.
+ */
+export const VLIBRAS_DOCK_BOTTOM_ON_MOBILE = `
+@media (max-width: 767px) {
+  #vlibras-app.top-1\\/2 {
+    top: auto !important;
+    bottom: 8px !important;
+    translate: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+`
 
 interface VLibrasGlobals {
   VLibras?: { Widget?: new (path: string) => unknown }
@@ -71,6 +97,7 @@ export class VLibrasAvatar extends QueuedSignAvatar {
   readonly #loadTimeoutMs: number
   readonly #startTimeoutMs: number
   readonly #signTimeoutMs: number
+  readonly #widgetStyles: string | undefined
 
   #caption: HTMLElement | null = null
 
@@ -83,6 +110,7 @@ export class VLibrasAvatar extends QueuedSignAvatar {
     this.#loadTimeoutMs = options.loadTimeoutMs ?? 30_000
     this.#startTimeoutMs = options.startTimeoutMs ?? 15_000
     this.#signTimeoutMs = options.signTimeoutMs ?? 120_000
+    this.#widgetStyles = options.widgetStyles
   }
 
   protected async loadAvatar(): Promise<void> {
@@ -90,6 +118,7 @@ export class VLibrasAvatar extends QueuedSignAvatar {
 
     // Começa a ouvir antes de abrir, para não perder o aviso de carregamento.
     const loaded = this.#waitForUnityEvent(UNITY_EVENT.LOADED, this.#loadTimeoutMs)
+    const stopStyling = this.#applyWidgetStyles()
     try {
       await this.#loadScript(`${this.#path}/vlibras-plugin.js`)
 
@@ -105,7 +134,39 @@ export class VLibrasAvatar extends QueuedSignAvatar {
       await loaded.promise
     } finally {
       loaded.dispose()
+      stopStyling()
     }
+  }
+
+  /**
+   * Aplica `widgetStyles` dentro do shadow root do widget assim que ele aparece na página
+   * (o widget cria o elemento depois de carregar o próprio módulo). Devolve a função que
+   * para de esperar.
+   */
+  #applyWidgetStyles(): () => void {
+    const css = this.#widgetStyles
+    if (!css) return () => {}
+
+    const doc = this.#win.document
+    const tryApply = (): boolean => {
+      const root = doc.getElementById(WIDGET_HOST_ID)?.shadowRoot
+      if (!root) return false
+      if (!root.querySelector('style[data-traduzlibra]')) {
+        const style = doc.createElement('style')
+        style.dataset.traduzlibra = ''
+        style.textContent = css
+        root.appendChild(style)
+      }
+      return true
+    }
+
+    if (tryApply()) return () => {}
+
+    const observer = new MutationObserver(() => {
+      if (tryApply()) observer.disconnect()
+    })
+    observer.observe(doc.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }
 
   protected signOne(text: string, signal: AbortSignal): Promise<SignResult> {
