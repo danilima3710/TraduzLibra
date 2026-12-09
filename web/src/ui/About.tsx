@@ -74,11 +74,13 @@ export function About() {
       <section aria-labelledby="about-tracking">
         <h3 id="about-tracking" className="about-heading">
           <ShieldIcon />
-          <span>Sem rastreamento</span>
+          <span>Estatísticas de uso</span>
         </h3>
+        <p>O TraduzLibra não usa cookies nem estatísticas de uso próprias.</p>
         <p>
-          O TraduzLibra não usa cookies nem estatísticas de uso. O widget do VLibras traz uma ferramenta de estatísticas
-          (PostHog), e a política de segurança deste site não libera o envio de dados para ela.
+          A janela do avatar é do VLibras e pergunta se pode coletar dados anônimos de uso. Essa escolha é sua e vale
+          para o VLibras: a política de segurança deste site não alcança a janela do avatar. Se não quiser, toque em
+          “Não aceitar”.
         </p>
         <p>
           Você pode conferir: a política está no código-fonte da página e cada requisição aparece na aba Rede das
