@@ -150,6 +150,32 @@ body {
   border-color: var(--primary);
 }
 
+/* Ouvindo: cor de alerta + ícone de parar + anel pulsando (não só cor). */
+.icon-button--listening {
+  color: #ffffff;
+  background: var(--error);
+  border-color: var(--error);
+  animation: pulse 1.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--error) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+.speech-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+  color: var(--error);
+}
+
 .icon-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -176,7 +202,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-spin {
+  .icon-spin,
+  .icon-button--listening {
     animation: none;
   }
 }
