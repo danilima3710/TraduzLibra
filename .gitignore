@@ -1,0 +1,38 @@
+# Node / web
+node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.*
+!.env.example
+
+# Python / ml
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Dados de treino, vídeos e gravações (ADR-0009): nunca versionar
+ml/data/*
+!ml/data/LICENSES.md
+!ml/data/.gitkeep
+*.mp4
+*.avi
+*.mov
+*.webm
+*.npz
+*.npy
+*.pt
+*.ckpt
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code (configurações locais)
+.claude/settings.local.json

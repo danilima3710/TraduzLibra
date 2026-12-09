@@ -1,0 +1,34 @@
+# ADR-0009 — MINDS-Libras como única base de treino no P0
+
+- **Status:** Aceito (licença a confirmar na página original antes do primeiro treino)
+- **Data:** 2026-12-08
+- **Requisitos:** R3, R10 · Risco "vocabulário pouco útil"
+
+## Contexto
+
+O PRD lista três bases com licenças diferentes, conferidas apenas em fontes secundárias. O modelo treinado será publicado no GitHub e servido na demonstração — portanto os pesos são, na prática, redistribuídos.
+
+## Decisão
+
+| Base | Uso decidido |
+| --- | --- |
+| **MINDS-Libras** (CC BY 4.0) | Única base de treino do modelo publicado no P0. Crédito no README, na tela "Sobre" e no `model.json`. |
+| **LIBRAS-EQT-UECE** (CC BY-NC 4.0) | Só estudo e, se a licença permitir, **teste** de fluidez e de rejeição. Não entra nos pesos publicados. |
+| **V-LIBRASIL** (pesquisa/ensino, sem redistribuição) | Não usar sem permissão escrita dos autores. |
+| **Gravações próprias** (fase 3 e R10) | Só com termo de consentimento assinado, guardadas fora do repositório; revisão por quem sabe Libras. |
+
+Regras operacionais:
+- Antes de baixar qualquer base, **confirmar a licença na página original** (Zenodo) e registrar link + data em `ml/data/LICENSES.md`.
+- Vídeos e pontos extraídos **não são commitados**; o repositório traz só scripts de download e extração.
+- Termo de consentimento das gravações próprias: finalidade (treino de um projeto aberto), possibilidade de retirada, e se os vídeos podem ou não ser publicados. Rostos nunca aparecem em material público sem autorização específica.
+
+## Alternativas consideradas
+
+- **Juntar todas as bases para ganhar volume:** mistura licenças incompatíveis com redistribuição dos pesos.
+- **Gravar o próprio vocabulário desde o início:** mais útil para conversa, mas atrasa a prova técnica; fica para R10.
+
+## Consequências
+
+- (+) O modelo publicado tem origem limpa e auditável.
+- (−) Os 20 sinais da MINDS-Libras provam a técnica, mas não sustentam uma conversa cotidiana — o README deve dizer isso claramente, e o roteiro de "conversa curta" das métricas precisa ser montado com esses sinais.
+- (−) R10 depende de recrutar e gravar pessoas, o que exige tempo além das 5 h/semana; planejar na fase 2, como o PRD recomenda.
