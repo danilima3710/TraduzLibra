@@ -11,6 +11,8 @@ App web que traduz **Libras → português** (câmera, reconhecimento no própri
 
 https://danilima3710.github.io/TraduzLibra/ (publicada a cada merge na `main`)
 
+Medição de desempenho da câmera (spike #2): https://danilima3710.github.io/TraduzLibra/spikes/mediapipe.html. Abra no celular, toque em **Iniciar**, deixe rodar cerca de 20 s com as mãos na frente da câmera e copie o resultado.
+
 ## Navegadores
 
 | Navegador | Texto → avatar | Fala → texto | Observação |
@@ -20,7 +22,7 @@ https://danilima3710.github.io/TraduzLibra/ (publicada a cada merge na `main`)
 | Safari (iOS / macOS) | A testar | A testar | Tem `webkitSpeechRecognition`, mas ainda não foi testado |
 | Firefox | Sim | Não | Sem reconhecimento de fala: o ícone do microfone não aparece e o campo de texto continua funcionando |
 
-O microfone e, mais tarde, a câmera só funcionam em HTTPS ou em `localhost`.
+O microfone e a câmera só funcionam em HTTPS ou em `localhost`. Ao ligar a câmera, o app baixa o detector de mãos (MediaPipe, cerca de 15 MB na primeira vez); a imagem não sai do aparelho.
 
 ## Rodar localmente
 

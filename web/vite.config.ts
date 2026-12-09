@@ -7,6 +7,15 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/TraduzLibra/',
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      // A página do spike #2 é publicada junto para medir no celular (precisa de HTTPS para a câmera).
+      input: {
+        main: 'index.html',
+        mediapipe: 'spikes/mediapipe.html',
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],

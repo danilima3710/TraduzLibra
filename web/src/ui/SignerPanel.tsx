@@ -1,4 +1,6 @@
-import { useEffect, useReducer, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, type ReactNode } from 'react'
+import type { HandTracker } from '../hands/HandTracker'
+import { useHandTracking, type FrameScheduler } from '../hands/useHandTracking'
 import {
   initialRecognitionState,
   isCameraLive,
@@ -24,6 +26,10 @@ import {
 interface SignerPanelProps {
   /** Acesso à câmera. Padrão: `navigator.mediaDevices`. */
   devices?: CameraDevices
+  /** Detector de mãos. Sem ele, a câmera liga mas nada é analisado. */
+  handTracker?: HandTracker
+  /** Só para testes: controla quando cada quadro é processado. */
+  scheduleFrame?: FrameScheduler
 }
 
 const STATUS: Record<RecognitionStatus, { icon: ReactNode; label: string }> = {
@@ -53,12 +59,21 @@ declare global {
 /**
  * Lado da pessoa surda (Libras → português): câmera, estado do reconhecimento
  * (ícone + cor + forma + texto, ADR-0012) e cartões com os sinais reconhecidos.
- * O reconhecimento em si entra na fase 2; a máquina de estados já está pronta para ele.
+ * As mãos já são detectadas (MediaPipe, #2); o reconhecimento dos sinais entra na fase 2.
  */
-export function SignerPanel({ devices = navigator.mediaDevices }: SignerPanelProps) {
+export function SignerPanel({ devices = navigator.mediaDevices, handTracker, scheduleFrame }: SignerPanelProps) {
   const [state, dispatch] = useReducer(recognitionReducer, initialRecognitionState)
   const camera = useCamera(dispatch, devices)
   const live = isCameraLive(state.status)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const tracking = useHandTracking({
+    tracker: handTracker,
+    active: live && state.status !== 'starting',
+    videoRef: camera.videoRef,
+    canvasRef,
+    dispatch,
+    schedule: scheduleFrame,
+  })
 
   // R5: avisar também pelo toque quando não entendeu.
   useEffect(() => {
@@ -74,10 +89,14 @@ export function SignerPanel({ devices = navigator.mediaDevices }: SignerPanelPro
   }, [])
 
   const status = STATUS[state.status]
-  const label = state.status === 'error' && state.error ? CAMERA_ERRORS[state.error] : status.label
+  let label = status.label
+  if (state.status === 'error' && state.error) label = CAMERA_ERRORS[state.error]
+  else if (state.status === 'ready' && tracking.status === 'loading') label = 'Carregando o detector de mãos'
+  else if (state.status === 'ready' && tracking.status === 'running')
+    label = tracking.handsVisible ? 'Mãos no quadro' : 'Procurando as mãos'
 
   return (
-    <div className="signer" data-status={state.status}>
+    <div className="signer" data-status={state.status} data-tracking={tracking.status} data-fps={tracking.fps}>
       <div className="camera-frame">
         <video
           ref={camera.videoRef}
@@ -88,6 +107,7 @@ export function SignerPanel({ devices = navigator.mediaDevices }: SignerPanelPro
           hidden={!live}
           aria-label="Imagem da sua câmera"
         />
+        <canvas ref={canvasRef} className="hand-overlay" hidden={!live} aria-hidden="true" />
         {!live && (
           <div className="camera-placeholder" aria-hidden="true">
             <CameraOffIcon />
@@ -146,9 +166,16 @@ export function SignerPanel({ devices = navigator.mediaDevices }: SignerPanelPro
         <p className="hint">Os sinais reconhecidos aparecem aqui, em ordem.</p>
       )}
 
+      {tracking.status === 'error' && (
+        <p className="hint hint--error" role="alert">
+          Não foi possível carregar o detector de mãos. Verifique a conexão e ligue a câmera de novo.
+        </p>
+      )}
+
       {live && (
         <p className="hint">
-          O reconhecimento de sinais chega na fase 2. A imagem fica só neste aparelho: não é gravada nem enviada.
+          Por enquanto o app só encontra as mãos; traduzir os sinais chega na fase 2. A imagem fica só neste
+          aparelho: não é gravada nem enviada.
         </p>
       )}
     </div>

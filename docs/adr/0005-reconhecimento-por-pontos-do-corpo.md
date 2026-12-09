@@ -1,6 +1,6 @@
 # ADR-0005 — Reconhecer sinais a partir de pontos do corpo (MediaPipe), não de pixels
 
-- **Status:** Proposto (validar FPS no spike da semana 1)
+- **Status:** Proposto: aprovado no PC, falta medir no celular (spike [#2](https://github.com/danilima3710/TraduzLibra/issues/2))
 - **Data:** 2026-12-08
 - **Requisitos:** R3, R7 · Métrica "acerto com pessoas não vistas"
 
@@ -36,3 +36,24 @@ A base do P0 (MINDS-Libras) tem cerca de 1.155 vídeos de 12 pessoas. É pouco p
 - (−) Erros do MediaPipe (mão cortada, oclusão, pouca luz) viram erros do reconhecimento; a interface deve avisar "mãos fora do quadro" (ADR-0012).
 - (−) Configuração de mão (formato dos dedos) fina pode ficar ambígua; medir na matriz de confusão (ADR-0010).
 - (−) Duas cópias do pré-processamento (Python e TypeScript) precisam ser testadas uma contra a outra — ver teste de paridade no ADR-0008.
+
+## Resultado do spike #2 (parcial)
+
+Página de medição: `web/spikes/mediapipe.html`, publicada em `/TraduzLibra/spikes/mediapipe.html`. Ela usa MediaPipe Tasks Vision 1.3.0 em modo VIDEO, Hand Landmarker (2 mãos, float16) e Pose Landmarker lite, com entrada de 640×480.
+
+| Aparelho | MediaPipe | Quadros/s | Mãos p50 / p95 | Pose p50 / p95 | Quadro inteiro p50 / p95 |
+| --- | --- | --- | --- | --- | --- |
+| PC Windows, 6 núcleos, Chrome 156 | GPU | 60 (limite do `requestAnimationFrame`) | 6,2 / 7,8 ms | 5,8 / 7,4 ms | 12,0 / 15,3 ms |
+| PC Windows, 6 núcleos, Chrome 156 | CPU | 14,9 | 38,7 / 46,9 ms | 21,8 / 26,9 ms | 60,8 / 72,5 ms |
+| Celular de teste | GPU | **a medir** | | | |
+| Notebook de teste | GPU | **a medir** | | | |
+
+**Limite da medição no PC:** feita com um quadro sintético, porque a câmera estava bloqueada no ambiente. Sem mão no quadro, o detector de palma roda em todo quadro, que é o caminho mais caro. Com uma mão sendo rastreada, o tempo tende a cair.
+
+**Conclusões até aqui:**
+
+- **GPU é necessária.** Com o delegate GPU, a meta de 15 quadros/s sobra; só com CPU, mãos + pose ficam no limite (14,9). O app tenta GPU e cai para CPU se falhar.
+- **Desempenho no app:** com uma câmera simulada por canvas, o app rodou o detector a 30 quadros/s, o ritmo da fonte, sem travar a interface.
+- **Web Worker:** fica para depois, se o celular não atingir a meta.
+- **Pose no app:** ainda não entra no app; só no spike.
+- **Carregamento:** o WASM do MediaPipe vem do jsDelivr e os modelos (`.task`) do `storage.googleapis.com`, só ao ligar a câmera. O carregamento levou 0,4 a 0,7 s neste PC, com cache.

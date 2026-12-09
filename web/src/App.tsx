@@ -1,4 +1,5 @@
 import type { SignAvatar } from './avatar'
+import type { HandTracker } from './hands/HandTracker'
 import type { CameraDevices } from './recognition/useCamera'
 import type { SpeechToText } from './speech'
 import { HandIcon, SpeakerIcon } from './ui/icons'
@@ -9,6 +10,7 @@ interface AppProps {
   avatar: SignAvatar
   speech?: SpeechToText
   camera?: CameraDevices
+  handTracker?: HandTracker
 }
 
 /**
@@ -16,7 +18,7 @@ interface AppProps {
  * O avatar VLibras flutua fora do fluxo da página; o layout reserva o lugar dele
  * (coluna à direita no desktop, rodapé no celular).
  */
-export default function App({ avatar, speech, camera }: AppProps) {
+export default function App({ avatar, speech, camera, handTracker }: AppProps) {
   return (
     <div className="app">
       <header className="app-header">
@@ -30,7 +32,7 @@ export default function App({ avatar, speech, camera }: AppProps) {
             <HandIcon />
             <span>Libras → português</span>
           </h2>
-          <SignerPanel devices={camera} />
+          <SignerPanel devices={camera} handTracker={handTracker} />
         </section>
 
         <section className="panel panel--speaker" aria-labelledby="speaker-title">
