@@ -19,9 +19,15 @@ R7: o vídeo é processado no aparelho e não é gravado nem enviado. Uma promes
   - o WASM exige `'wasm-unsafe-eval'` no `script-src`.
 
   Só arquivos são baixados; nenhum dado da câmera sai do aparelho.
+
+  **Implementado na #9** (`web/csp.ts`, inserida no build por um plugin do Vite; o `npm run dev` fica sem CSP, porque usa scripts inline). Achados ao validar o build com a CSP:
+  - **Arquivos do widget:** o VLibras também busca ícones e fontes no `cdn.jsdelivr.net` (`img-src`, `font-src`, `style-src`), conforme a versão publicada.
+  - **PostHog:** o script do widget envia para `us.i.posthog.com`. Esse domínio não está liberado, então qualquer envio é bloqueado. Na validação, o widget não tentou enviar.
+  - **Telemetria do MediaPipe:** o MediaPipe tenta enviar estatísticas de uso para `odml.pa.googleapis.com/v1/log`. Isso foi visto ao fechar o detector, na página do spike, e a CSP bloqueou. O detector continua funcionando.
+  - **Validação:** com a CSP ativa, o avatar carregou e sinalizou e o detector de mãos rodou, sem nenhuma outra violação.
 - **Sem analytics próprios** no P0. O widget VLibras traz PostHog com banner de consentimento próprio; a tela "Sobre" deve dizer isso.
 - Câmera **desligada por padrão**; liga com um toque e mostra indicador visível enquanto ativa; desliga ao sair da tela.
-- Tela **"Sobre / Privacidade"** (com ícones e texto curto) explica o que sai do aparelho:
+- Tela **"Sobre / Privacidade"** (com ícones e texto curto; `#sobre`, implementada na #9) explica o que sai do aparelho:
   - **texto** enviado ao VLibras para sinalizar (ADR-0003);
   - **áudio**, quando o navegador usa servidor para reconhecer fala (ADR-0004).
 - Logs de depuração do reconhecimento ficam só no console e trazem rótulos e tempos, nunca pontos ou imagens.
