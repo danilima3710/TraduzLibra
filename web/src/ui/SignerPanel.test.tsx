@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FakeHandTracker } from '../hands/FakeHandTracker'
 import type { RecognitionEvent } from '../recognition/recognitionMachine'
 import { SignerPanel } from './SignerPanel'
 
@@ -76,6 +77,114 @@ describe('SignerPanel', () => {
     unmount()
 
     expect(track.stop).toHaveBeenCalled()
+  })
+
+  describe('detector de mãos (#2)', () => {
+    /** Agendador manual: cada `step()` processa um quadro, como se a câmera entregasse um novo. */
+    function manualFrames() {
+      let pending: (() => void) | null = null
+      const schedule = (_video: HTMLVideoElement, cb: () => void) => {
+        pending = cb
+        return () => {
+          pending = null
+        }
+      }
+      const step = (n = 1) =>
+        act(() => {
+          for (let i = 0; i < n; i++) {
+            const cb = pending
+            pending = null
+            cb?.()
+          }
+        })
+      return { schedule, step, hasPending: () => pending !== null }
+    }
+
+    /** No jsdom o vídeo nunca tem imagem; simulamos um vídeo tocando em 640×480. */
+    function fakeVideoPlaying() {
+      const video = screen.getByLabelText('Imagem da sua câmera') as HTMLVideoElement
+      Object.defineProperty(video, 'readyState', { value: 4, configurable: true })
+      Object.defineProperty(video, 'videoWidth', { value: 640, configurable: true })
+      Object.defineProperty(video, 'videoHeight', { value: 480, configurable: true })
+    }
+
+    let clock = 0
+    beforeEach(() => {
+      clock = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => clock)
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    async function liveWithTracker(tracker: FakeHandTracker) {
+      const user = userEvent.setup()
+      const frames = manualFrames()
+      render(<SignerPanel devices={devicesResolving(fakeStream().stream)} handTracker={tracker} scheduleFrame={frames.schedule} />)
+      fakeVideoPlaying()
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      return { user, frames }
+    }
+
+    it('só carrega o detector quando a câmera liga', async () => {
+      const tracker = new FakeHandTracker()
+      const load = vi.spyOn(tracker, 'load')
+      render(<SignerPanel devices={devicesResolving(fakeStream().stream)} handTracker={tracker} />)
+      expect(load).not.toHaveBeenCalled()
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      expect(load).toHaveBeenCalledOnce()
+    })
+
+    it('mostra "carregando" enquanto o modelo baixa', async () => {
+      const tracker = new FakeHandTracker({ manualLoad: true })
+      await liveWithTracker(tracker)
+      expect(await screen.findByText('Carregando o detector de mãos')).toBeInTheDocument()
+
+      await act(async () => tracker.finishLoad())
+      expect(screen.getByRole('status')).toHaveTextContent('Procurando as mãos')
+    })
+
+    it('sem mãos por meio segundo pede para mostrar as mãos; com mãos, volta', async () => {
+      const tracker = new FakeHandTracker()
+      const { frames } = await liveWithTracker(tracker)
+      await screen.findByText('Procurando as mãos')
+
+      // O primeiro quadro é processado ao terminar de carregar (t≈0). Mais quadros a cada 100 ms.
+      // Sem mãos por menos de meio segundo, ainda não mostra o aviso.
+      for (let t = 100; t <= 400; t += 100) {
+        clock = t
+        frames.step()
+      }
+      expect(screen.getByRole('status')).toHaveTextContent('Procurando as mãos')
+
+      clock = 600
+      frames.step()
+      expect(screen.getByRole('status')).toHaveTextContent('Mostre as mãos para a câmera')
+
+      tracker.handCount = 1
+      clock = 700
+      frames.step()
+      clock = 800
+      frames.step()
+      expect(screen.getByRole('status')).toHaveTextContent('Mãos no quadro')
+      expect(tracker.detectCalls).toBe(8)
+    })
+
+    it('desligar a câmera para de processar quadros', async () => {
+      const tracker = new FakeHandTracker()
+      const { user, frames } = await liveWithTracker(tracker)
+      await screen.findByText('Procurando as mãos')
+      expect(frames.hasPending()).toBe(true)
+
+      await user.click(screen.getByRole('button', { name: 'Desligar a câmera' }))
+      expect(frames.hasPending()).toBe(false)
+    })
+
+    it('avisa se o detector não carregar, e a câmera continua ligada', async () => {
+      await liveWithTracker(new FakeHandTracker({ failLoad: true }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o detector de mãos')
+      expect(screen.getByRole('button', { name: 'Desligar a câmera' })).toBeInTheDocument()
+    })
   })
 
   describe('estados do reconhecimento (ADR-0012)', () => {
