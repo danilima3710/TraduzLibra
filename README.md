@@ -15,12 +15,12 @@ Medição de desempenho da câmera (spike #2): https://danilima3710.github.io/Tr
 
 ## Navegadores
 
-| Navegador | Texto → avatar | Fala → texto | Observação |
-| --- | --- | --- | --- |
-| Chrome / Edge (desktop) | Sim | Sim | O áudio da fala é reconhecido em servidores do Google |
-| Chrome (Android) | A testar | A testar | Alvo do P0 ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)) |
-| Safari (iOS / macOS) | A testar | A testar | Tem `webkitSpeechRecognition`, mas ainda não foi testado |
-| Firefox | Sim | Não | Sem reconhecimento de fala: o ícone do microfone não aparece e o campo de texto continua funcionando |
+| Navegador | Texto → avatar | Fala → texto | Câmera e mãos | Observação |
+| --- | --- | --- | --- | --- |
+| Chrome / Edge (desktop) | Sim | Sim | Sim (60 quadros/s na GPU) | O áudio da fala é reconhecido em servidores do Google |
+| Chrome (Android) | A testar | A testar | A testar | Alvo do P0 ([ADR-0001](docs/adr/0001-app-web-sem-backend-no-p0.md)) |
+| Safari (iOS) | A testar | A testar | Sim (27,5 quadros/s no iPhone) | Medido no spike #2 ([ADR-0005](docs/adr/0005-reconhecimento-por-pontos-do-corpo.md)) |
+| Firefox | Sim | Não | A testar | Sem reconhecimento de fala: o ícone do microfone não aparece e o campo de texto continua funcionando |
 
 O microfone e a câmera só funcionam em HTTPS ou em `localhost`. Ao ligar a câmera, o app baixa o detector de mãos (MediaPipe, cerca de 15 MB na primeira vez); a imagem não sai do aparelho.
 
