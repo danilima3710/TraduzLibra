@@ -77,17 +77,25 @@ Feito em 2026-12-08 com o widget oficial de produção (`https://vlibras.gov.br/
 
 **Não testado:** aparelho Android real e Safari iOS. Fica como verificação manual antes de fechar a fase 1.
 
-**Interface revisada**
+**Interface implementada** (#5, [`web/src/avatar/`](../../web/src/avatar/))
 
 ```ts
+type AvatarState = "idle" | "loading" | "ready" | "signing" | "error";
+type SignResult = "signed" | "cancelled" | "failed";
+
 interface SignAvatar {
-  load(): Promise<void>;                       // open() + espera on_load_player
-  translate(text: string): Promise<void>;      // entra na fila; resolve quando termina de sinalizar
-  cancel(): void;                              // limpa a fila e para
-  setSpeed(speed: number): void;
-  onStateChange(cb: (s: "loading" | "ready" | "signing" | "error") => void): void;
+  readonly state: AvatarState;
+  load(): Promise<void>;                         // open() + espera on_load_player; repete após erro
+  translate(text: string): Promise<SignResult>;  // fila; resolve quando ESTA frase termina; nunca rejeita
+  cancel(): void;                                // esvazia a fila; a frase atual resolve "cancelled"
+  onStateChange(cb: (s: AvatarState) => void): () => void;
 }
 ```
+
+- A fila e a máquina de estados ficam em `QueuedSignAvatar`, uma classe compartilhada por `VLibrasAvatar` e `FakeSignAvatar`, que é a versão sem rede para testes e para desenvolver a interface.
+- **`setSpeed` ficou de fora.** O widget só muda a velocidade pelo próprio menu. Controlar por código exigiria mandar mensagens direto ao iframe do player, mais um detalhe interno. Por enquanto, a pessoa ajusta no menu do avatar.
+- **Limite de `cancel()`:** o app para de esperar na hora, mas o avatar termina o gesto atual, a menos que uma frase nova seja enviada, porque ela interrompe a anterior. Parar o player exigiria o mesmo canal interno do iframe.
+- A frase vai para uma legenda própria do adaptador: um `<p>` fora da tela, com `aria-hidden`. Validado contra o widget de produção em `web/spikes/avatar.html`. A interface mostra a frase do jeito que quiser, sem depender desse elemento.
 
 **Riscos aceitos e mitigação**
 - A integração depende de detalhes internos do widget: a captura de clique, a flag e o formato do `postMessage`. Mitigação: um teste E2E de fumaça (Playwright) contra o widget de produção, rodando agendado no CI e não em todo PR, que confirma que um envio gera `on_playing_state_change` "True" e que um botão do app continua clicável.

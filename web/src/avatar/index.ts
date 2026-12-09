@@ -1,0 +1,5 @@
+export type { AvatarState, SignAvatar, SignResult } from './SignAvatar'
+export { FakeSignAvatar } from './FakeSignAvatar'
+export type { FakeSignAvatarOptions } from './FakeSignAvatar'
+export { VLibrasAvatar, VLIBRAS_DEFAULT_PATH } from './vlibras/VLibrasAvatar'
+export type { VLibrasAvatarOptions } from './vlibras/VLibrasAvatar'
