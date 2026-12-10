@@ -49,3 +49,14 @@ Cada modelo publicado é uma pasta `web/public/models/<versão>/` com:
 - (+) Trocar de modelo é trocar uma pasta; o histórico de versões mostra a evolução do acerto no portfólio.
 - (+) Calibração de limiares sem tocar no código do app.
 - (−) Toda mudança de pré-processamento exige nova versão de `normalization` implementada nos dois lados.
+
+## Notas de implementação
+
+**`shoulder-center-width-v1` (#27, 2026-12-10).** Definida em `ml/src/traduzlibra_ml/normalize.py`, que é a referência para a versão TypeScript (#31) e para o teste de paridade (#30):
+
+1. **Vaga de cada mão pelo pulso da pose.** O rótulo "Left"/"Right" do Hand Landmarker troca entre quadros e depende de a imagem estar espelhada. A mão vai para a vaga do pulso da pose (15 = esquerdo, 16 = direito da pessoa) mais próximo do seu ponto 0; com duas mãos, vale a combinação de menor distância total. Sem pose no quadro, usa o rótulo do MediaPipe.
+2. **Pixels antes de tudo:** x·largura, y·altura, z·largura. Sem isso, a mesma pose daria números diferentes num vídeo 16:9 e numa câmera de celular 3:4.
+3. **Referência:** centro = ponto médio dos ombros (pose 11 e 12); escala = distância entre eles. Pose ausente (ou ombros a menos de 1 px) → vale a última referência válida da sequência; antes da primeira, o quadro todo é zero.
+4. **150 números por quadro:** mão esquerda (21 × xyz), mão direita (21 × xyz), pose `[0, 11, 12, 13, 14, 15, 16]` (7 × xyz), e três presenças (mão esquerda, mão direita, pose). Ausente = zeros.
+
+Ajuste ao exemplo acima: a presença é **por mão e pela pose**, não por ponto, então `"features": ["x", "y", "z", "presence"]` vira uma descrição do vetor de 150 na exportação (#30).
