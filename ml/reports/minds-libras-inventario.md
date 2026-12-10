@@ -1,11 +1,11 @@
 # Inventário da MINDS-Libras
 
-Gerado em 2026-12-10 com `uv run python -m traduzlibra_ml.minds inventario --remoto`, que lê só o índice de cada zip no Zenodo (por requisições parciais, sem baixar os vídeos). Depois do download, `inventario` sem `--remoto` conta os arquivos locais e deve dar o mesmo resultado.
+Gerado em 2026-12-10 com `uv run python -m traduzlibra_ml.minds inventario --remoto`, que lê só o índice de cada zip no Zenodo (por requisições parciais, sem baixar os vídeos). Depois da extração, `inventario` sem `--remoto` contou os arquivos locais em `ml/data/minds-libras/videos/` e deu o mesmo resultado (conferido em 2026-12-10).
 
 - **Origem:** https://zenodo.org/records/2667329, CC BY 4.0 ([`ml/data/LICENSES.md`](../data/LICENSES.md)).
 - **Arquivos:** 12 zips, um por pessoa, 64,8 GB no total. Cada zip traz a pasta `SinalizadorNN/Canon/` e lixo do macOS (`__MACOSX`, `.DS_Store`), que o script ignora.
 - **Nome dos vídeos:** `NN<Sinal>SinalizadorPP-R.mp4` (NN = número do sinal, 01 a 20; PP = pessoa; R = repetição).
-- **Formato** (segundo o Zenodo): MP4 1920×1080 a 30 quadros/s, fundo chroma key. Conferir no primeiro vídeo baixado (#27).
+- **Formato** (conferido com OpenCV em 40 vídeos sorteados): MP4 H.264, 1920×1080, fundo chroma key. A taxa média de quadros varia de 30,05 a 30,31 por vídeo, então o tempo deve vir do carimbo de cada quadro, não de um 30 fixo (#27). Duração de 3,2 a 7,3 s (mediana 4,9 s).
 - **Faltas e extras:** batem exatamente com o aviso do registro. Os nomes dos arquivos batem com o número do sinal em todos os vídeos.
 
 **1158 vídeos**, 12 pessoas, 20 sinais, 64,8 GB de vídeo.
