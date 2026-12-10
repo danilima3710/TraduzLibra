@@ -9,7 +9,9 @@ import {
   type RecognitionEvent,
   type RecognitionStatus,
 } from '../recognition/recognitionMachine'
+import type { SignClassifier } from '../recognition/SignClassifier'
 import { useCamera, type CameraDevices } from '../recognition/useCamera'
+import { useSignRecognition } from '../recognition/useSignRecognition'
 import {
   AlertIcon,
   CameraIcon,
@@ -28,6 +30,8 @@ interface SignerPanelProps {
   devices?: CameraDevices
   /** Detector de mãos. Sem ele, a câmera liga mas nada é analisado. */
   handTracker?: HandTracker
+  /** Modelo de sinais. Sem ele, o app só encontra as mãos. */
+  signClassifier?: SignClassifier
   /** Só para testes: controla quando cada quadro é processado. */
   scheduleFrame?: FrameScheduler
 }
@@ -61,11 +65,21 @@ declare global {
  * (ícone + cor + forma + texto, ADR-0012) e cartões com os sinais reconhecidos.
  * As mãos já são detectadas (MediaPipe, #2); o reconhecimento dos sinais entra na fase 2.
  */
-export function SignerPanel({ devices = navigator.mediaDevices, handTracker, scheduleFrame }: SignerPanelProps) {
+export function SignerPanel({
+  devices = navigator.mediaDevices,
+  handTracker,
+  signClassifier,
+  scheduleFrame,
+}: SignerPanelProps) {
   const [state, dispatch] = useReducer(recognitionReducer, initialRecognitionState)
   const camera = useCamera(dispatch, devices)
   const live = isCameraLive(state.status)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const recognition = useSignRecognition({
+    classifier: signClassifier,
+    active: live && state.status !== 'starting',
+    dispatch,
+  })
   const tracking = useHandTracking({
     tracker: handTracker,
     active: live && state.status !== 'starting',
@@ -73,6 +87,7 @@ export function SignerPanel({ devices = navigator.mediaDevices, handTracker, sch
     canvasRef,
     dispatch,
     schedule: scheduleFrame,
+    onFrame: recognition.onFrame,
   })
 
   // R5: avisar também pelo toque quando não entendeu.
@@ -91,12 +106,20 @@ export function SignerPanel({ devices = navigator.mediaDevices, handTracker, sch
   const status = STATUS[state.status]
   let label = status.label
   if (state.status === 'error' && state.error) label = CAMERA_ERRORS[state.error]
-  else if (state.status === 'ready' && tracking.status === 'loading') label = 'Carregando o detector de mãos'
+  else if (state.status === 'ready' && (tracking.status === 'loading' || recognition.status === 'loading'))
+    label = tracking.status === 'loading' ? 'Carregando o detector de mãos' : 'Carregando o reconhecimento de sinais'
   else if (state.status === 'ready' && tracking.status === 'running')
     label = tracking.handsVisible ? 'Mãos no quadro' : 'Procurando as mãos'
 
   return (
-    <div className="signer" data-status={state.status} data-tracking={tracking.status} data-fps={tracking.fps}>
+    <div
+      className="signer"
+      data-status={state.status}
+      data-tracking={tracking.status}
+      data-model={recognition.status}
+      data-fps={tracking.fps}
+      data-inference-ms={recognition.inferenceMs}
+    >
       <div className="camera-frame">
         <video
           ref={camera.videoRef}
@@ -172,10 +195,18 @@ export function SignerPanel({ devices = navigator.mediaDevices, handTracker, sch
         </p>
       )}
 
+      {recognition.status === 'error' && (
+        <p className="hint hint--error" role="alert">
+          Não foi possível carregar o reconhecimento de sinais. Verifique a conexão e ligue a câmera de novo.
+        </p>
+      )}
+
       {live && (
         <p className="hint">
-          Por enquanto o app só encontra as mãos; traduzir os sinais chega na fase 2. A imagem fica só neste
-          aparelho: não é gravada nem enviada.
+          {signClassifier
+            ? 'Reconhece 20 sinais por enquanto. Faça um sinal de cada vez, com as mãos e os ombros no quadro.'
+            : 'Por enquanto o app só encontra as mãos.'}{' '}
+          A imagem fica só neste aparelho: não é gravada nem enviada.
         </p>
       )}
     </div>

@@ -13,6 +13,7 @@ import type { Point } from '../hands/HandTracker'
 import { MODEL_VERSION, parseModelContract } from './contract'
 import { SignDecoder, type DecoderEvent } from './decoder'
 import { FEATURES, Normalizer } from './normalize'
+import { SignRecognizer } from './SignRecognizer'
 
 interface Fixture {
   modelVersion: string
@@ -73,6 +74,33 @@ describe(`paridade com o treino (modelo ${MODEL_VERSION})`, () => {
         const probs = out[contract.output.name].data as Float32Array
         c.probs[w].forEach((p, i) => expect(Math.abs(probs[i] - p)).toBeLessThan(1e-4))
       }
+    }
+    await session.release()
+  })
+
+  it('pontos gravados passam pelo SignRecognizer e chegam às mesmas janelas', async () => {
+    ort.env.wasm.numThreads = 1
+    const session = await ort.InferenceSession.create(readFileSync(join(modelDir, 'model.onnx')))
+    const { windowFrames, featureCount, fps } = contract.input
+    for (const c of fixture.cases) {
+      const seen: Float32Array[] = []
+      const classifier = {
+        load: () => Promise.resolve(contract),
+        classify: async (window: Float32Array) => {
+          const out = await session.run({ points: new ort.Tensor('float32', window, [1, windowFrames, featureCount]) })
+          const probs = out[contract.output.name].data as Float32Array
+          seen.push(probs)
+          return probs
+        },
+        close: () => {},
+      }
+      const recognizer = new SignRecognizer(contract, classifier, () => {})
+      for (const [t, f] of c.frames.entries()) {
+        const frame = { hands: f.hands.map(toPoints), handedness: f.handedness, pose: f.pose && toPoints(f.pose) }
+        await recognizer.push(frame, (t * 1000) / fps, c.width, c.height)
+      }
+      expect(seen).toHaveLength(c.windowStarts.length)
+      seen.forEach((probs, w) => c.probs[w].forEach((p, i) => expect(Math.abs(probs[i] - p)).toBeLessThan(1e-4)))
     }
     await session.release()
   })

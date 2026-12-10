@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { SignAvatar } from './avatar'
 import type { HandTracker } from './hands/HandTracker'
+import type { SignClassifier } from './recognition/SignClassifier'
 import type { CameraDevices } from './recognition/useCamera'
 import type { SpeechToText } from './speech'
 import { About } from './ui/About'
@@ -14,6 +15,7 @@ interface AppProps {
   speech?: SpeechToText
   camera?: CameraDevices
   handTracker?: HandTracker
+  signClassifier?: SignClassifier
 }
 
 /**
@@ -24,7 +26,7 @@ interface AppProps {
  * "Sobre e privacidade" (`#sobre`) substitui a conversa: sair dela desmonta o painel
  * da câmera, que desliga a câmera (ADR-0011).
  */
-export default function App({ avatar, speech, camera, handTracker }: AppProps) {
+export default function App({ avatar, speech, camera, handTracker, signClassifier }: AppProps) {
   const view = useHashView()
   const heading = useRef<HTMLHeadingElement>(null)
   const firstRender = useRef(true)
@@ -78,7 +80,7 @@ export default function App({ avatar, speech, camera, handTracker }: AppProps) {
               <HandIcon />
               <span>Libras → português</span>
             </h2>
-            <SignerPanel devices={camera} handTracker={handTracker} />
+            <SignerPanel devices={camera} handTracker={handTracker} signClassifier={signClassifier} />
           </section>
 
           <section className="panel panel--speaker" aria-labelledby="speaker-title">

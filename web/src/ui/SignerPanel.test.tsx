@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeHandTracker } from '../hands/FakeHandTracker'
+import { FakeSignClassifier } from '../recognition/FakeSignClassifier'
 import type { RecognitionEvent } from '../recognition/recognitionMachine'
 import { SignerPanel } from './SignerPanel'
 
@@ -178,6 +179,55 @@ describe('SignerPanel', () => {
 
       await user.click(screen.getByRole('button', { name: 'Desligar a câmera' }))
       expect(frames.hasPending()).toBe(false)
+    })
+
+    it('com o modelo de sinais, o sinal reconhecido vira um cartão em português (#31)', async () => {
+      const tracker = new FakeHandTracker()
+      tracker.handCount = 1
+      const classifier = new FakeSignClassifier()
+      classifier.queue = [
+        [0.05, 0.9, 0.05],
+        [0.05, 0.9, 0.05],
+      ]
+      const user = userEvent.setup()
+      const frames = manualFrames()
+      render(
+        <SignerPanel
+          devices={devicesResolving(fakeStream().stream)}
+          handTracker={tracker}
+          signClassifier={classifier}
+          scheduleFrame={frames.schedule}
+        />,
+      )
+      fakeVideoPlaying()
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      await screen.findByText('Procurando as mãos') // detector e modelo carregados
+
+      // Janela de 4 quadros e passo de 2 (FAKE_CONTRACT): classifica nos quadros 4 e 6.
+      for (let t = 100; t <= 700; t += 100) {
+        clock = t
+        frames.step()
+        await act(async () => {})
+      }
+      expect(classifier.windows.length).toBeGreaterThanOrEqual(2)
+      expect(await screen.findByRole('button', { name: 'Remover banco' })).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Sinal reconhecido')
+    })
+
+    it('avisa se o modelo de sinais não carregar', async () => {
+      const user = userEvent.setup()
+      render(
+        <SignerPanel
+          devices={devicesResolving(fakeStream().stream)}
+          handTracker={new FakeHandTracker()}
+          signClassifier={new FakeSignClassifier({ failLoad: true })}
+          scheduleFrame={manualFrames().schedule}
+        />,
+      )
+      fakeVideoPlaying()
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o reconhecimento de sinais')
     })
 
     it('avisa se o detector não carregar, e a câmera continua ligada', async () => {
