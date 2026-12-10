@@ -51,11 +51,23 @@ uv run python -m traduzlibra_ml.minds inventario            # conta os vídeos b
 
 O `baixar` retoma downloads interrompidos (arquivo `.part`), confere o MD5 de cada zip, extrai só os vídeos para `data/minds-libras/videos/` e apaga o zip (use `--manter-zip` para guardar). Espaço necessário: cerca de 65 GB para os vídeos, mais o maior zip (8,4 GB) durante a extração.
 
+## Pontos do corpo
+
+A extração roda mãos + pose (os mesmos `.task` do app) em cada vídeo, a 15 quadros/s, e grava só os pontos crus em `data/minds-libras/pontos/` (59 MB). A normalização `shoulder-center-width-v1` ([`normalize.py`](src/traduzlibra_ml/normalize.py), definida no [ADR-0008](../docs/adr/0008-contrato-modelo-web.md)) é aplicada na hora de treinar, para que uma versão nova dela não exija extrair tudo de novo.
+
+```bash
+uv run python -m traduzlibra_ml.landmarks extrair --limite 5   # teste rápido
+uv run python -m traduzlibra_ml.landmarks extrair              # todos (~35 min com 5 processos; retoma)
+uv run python -m traduzlibra_ml.landmarks qualidade            # quadros sem mão, por pessoa e por sinal
+```
+
+Qualidade e o que ela muda no modelo: [`reports/minds-libras-pontos.md`](reports/minds-libras-pontos.md).
+
 ## Medições do ambiente de desenvolvimento
 
 PC Windows, 6 núcleos, só CPU (`doctor`, 2026-12-09):
 
 | Etapa | Tempo | Estimativa para a MINDS-Libras (1.158 vídeos) |
 | --- | --- | --- |
-| Mãos + pose por quadro | 23,6 ms (imagem sintética 640×480) | Os vídeos são 1080p: decodificar vai pesar mais. Remedir na #27 |
+| Mãos + pose por quadro | 23,6 ms (imagem sintética 640×480); 35 ms nos vídeos reais reduzidos para 640×360, com a decodificação | Extração da base inteira: cerca de 35 min com 5 processos (#27) |
 | Treino do modelo de 1,38 M parâmetros | 115 ms por lote de 64 janelas | Dá para fazer as 12 rodadas de avaliação em poucas horas na CPU |
