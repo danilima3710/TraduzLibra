@@ -317,10 +317,51 @@ def download_zip(signer: int, dest: Path, progress: bool = True) -> Path:
     return target
 
 
+_LOCAL_HEADER = b"PK\x03\x04"
+
+
+def fix_header_offsets(z: zipfile.ZipFile) -> int:
+    """Corrige posições erradas em zips acima de 4 GiB criados no macOS (sem ZIP64).
+
+    O zip grava a posição do índice truncada em 32 bits. O ``zipfile`` interpreta a diferença
+    como dados antes do zip e soma 4 GiB a todas as entradas, o que erra as que estão abaixo
+    de 4 GiB. Para cada entrada, testa a posição registrada e as com múltiplos de 4 GiB a
+    menos, e aceita a que tem cabeçalho local com o mesmo nome. Devolve quantas corrigiu.
+    """
+    fp = z.fp
+    assert fp is not None
+    fixed = 0
+    for info in z.infolist():
+        name = info.orig_filename.encode("utf-8" if info.flag_bits & 0x800 else "cp437")
+        for k in range(0, info.header_offset // 2**32 + 1):
+            offset = info.header_offset - k * 2**32
+            fp.seek(offset)
+            header = fp.read(30)
+            if len(header) < 30 or header[:4] != _LOCAL_HEADER:
+                continue
+            name_len = int.from_bytes(header[26:28], "little")
+            if fp.read(name_len) == name:
+                if k:
+                    info.header_offset = offset
+                    fixed += 1
+                break
+        else:
+            raise zipfile.BadZipFile(f"cabeçalho de {info.filename} não encontrado")
+    if fixed:
+        # O zipfile (3.12+) guarda onde cada entrada termina para detectar sobreposição; recalcula.
+        ordered = sorted(z.infolist(), key=lambda i: i.header_offset)
+        ends = [i.header_offset for i in ordered[1:]] + [z.start_dir]
+        for info, end in zip(ordered, ends, strict=True):
+            if hasattr(info, "_end_offset"):
+                info._end_offset = end
+    return fixed
+
+
 def extract_videos(zip_path: Path, dest: Path) -> list[Video]:
     """Extrai só os vídeos reconhecidos, sem ``__MACOSX`` nem ``.DS_Store``."""
     out: list[Video] = []
     with zipfile.ZipFile(zip_path) as z:
+        fix_header_offsets(z)
         for info in z.infolist():
             video = parse_video(info.filename, info.file_size)
             if not video:
@@ -373,6 +414,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     dl.add_argument("--pessoas", help="ex.: 7 ou 1,2,3 (padrão: todas)")
     dl.add_argument("--manter-zip", action="store_true", help="não apaga o zip depois de extrair")
     dl.add_argument("--destino", type=Path, default=DATASET_DIR)
+    dl.add_argument(
+        "--zips", type=Path, help="pasta com os zips já baixados (ex.: pelo navegador); não baixa nem apaga"
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     if args.cmd == "conferir":
@@ -394,10 +438,15 @@ def main(argv: Iterable[str] | None = None) -> int:
         return 0
 
     for p in _parse_signers(args.pessoas):
-        zip_path = download_zip(p, args.destino / "zips")
+        if args.zips:
+            # Zips que a pessoa baixou por conta própria: só confere, e nunca apaga.
+            zip_path = args.zips / zip_name(p)
+            verify_zip(p, zip_path)
+        else:
+            zip_path = download_zip(p, args.destino / "zips")
         videos = extract_videos(zip_path, args.destino / "videos")
-        print(f"  {zip_name(p)}: {len(videos)} vídeos extraídos")
-        if not args.manter_zip:
+        print(f"  {zip_name(p)}: MD5 ok, {len(videos)} vídeos extraídos", flush=True)
+        if not (args.zips or args.manter_zip):
             zip_path.unlink()
     return 0
 

@@ -118,3 +118,22 @@ def test_zip_incompleto_ou_corrompido_e_recusado(tmp_path, monkeypatch, corrupt)
     (tmp_path / "Sinalizador01.zip").write_bytes(corrupt(data))
     with pytest.raises(OSError):
         minds.verify_zip(1, tmp_path / "Sinalizador01.zip")
+
+
+def test_corrige_posicoes_de_zip_do_macos_acima_de_4_gib(tmp_path):
+    zip_path = tmp_path / "Sinalizador01.zip"
+    zip_path.write_bytes(_zip_bytes())
+    with zipfile.ZipFile(zip_path) as z:
+        original = [i.header_offset for i in z.infolist()]
+        for info in z.infolist():  # o que o zipfile faz com o índice truncado do macOS
+            info.header_offset += 2**32
+        assert minds.fix_header_offsets(z) == len(original)
+        assert [i.header_offset for i in z.infolist()] == original
+        assert z.read("Sinalizador01/Canon/01AcontecerSinalizador01-1.mp4") == b"video-1"
+
+
+def test_zip_normal_fica_como_esta(tmp_path):
+    zip_path = tmp_path / "Sinalizador01.zip"
+    zip_path.write_bytes(_zip_bytes())
+    with zipfile.ZipFile(zip_path) as z:
+        assert minds.fix_header_offsets(z) == 0
