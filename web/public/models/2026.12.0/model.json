@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "modelVersion": "2026.12.0",
+  "trainedOn": {
+    "dataset": "MINDS-Libras",
+    "commit": "3c453a7",
+    "report": "ml/reports/modelo-temporal.md"
+  },
+  "input": {
+    "fps": 15,
+    "windowFrames": 30,
+    "strideFrames": 3,
+    "featureCount": 150,
+    "landmarks": {
+      "hands": 21,
+      "poseIndices": [
+        0,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    "normalization": "shoulder-center-width-v1",
+    "mediapipe": {
+      "package": "@mediapipe/tasks-vision",
+      "version": "1.3.0"
+    }
+  },
+  "output": {
+    "name": "probs",
+    "noneLabel": "NENHUM"
+  },
+  "labels": [
+    "NENHUM",
+    "ACONTECER",
+    "ALUNO",
+    "AMARELO",
+    "AMÉRICA",
+    "APROVEITAR",
+    "BALA",
+    "BANCO",
+    "BANHEIRO",
+    "BARULHO",
+    "CINCO",
+    "CONHECER",
+    "ESPELHO",
+    "ESQUINA",
+    "FILHO",
+    "MAÇÃ",
+    "MEDO",
+    "RUIM",
+    "SAPO",
+    "VACINA",
+    "VONTADE"
+  ],
+  "labelsPt": {
+    "ACONTECER": "acontecer",
+    "ALUNO": "aluno",
+    "AMARELO": "amarelo",
+    "AMÉRICA": "América",
+    "APROVEITAR": "aproveitar",
+    "BALA": "bala",
+    "BANCO": "banco",
+    "BANHEIRO": "banheiro",
+    "BARULHO": "barulho",
+    "CINCO": "cinco",
+    "CONHECER": "conhecer",
+    "ESPELHO": "espelho",
+    "ESQUINA": "esquina",
+    "FILHO": "filho",
+    "MAÇÃ": "maçã",
+    "MEDO": "medo",
+    "RUIM": "ruim",
+    "SAPO": "sapo",
+    "VACINA": "vacina",
+    "VONTADE": "vontade"
+  },
+  "decoder": {
+    "smoothingWindows": 3,
+    "minConsecutive": 2,
+    "threshold": 0.85
+  },
+  "credits": {
+    "dataset": "Almeida, S. G. M.; Rezende, T. M.; Almeida, G. T. B.; Toffolo, A. C. R.; Guimarães, F. G. MINDS-Libras Dataset. Zenodo, 2019. https://doi.org/10.5281/zenodo.2667329",
+    "license": "CC-BY-4.0",
+    "doi": "10.5281/zenodo.2667329",
+    "url": "https://zenodo.org/records/2667329"
+  }
+}
