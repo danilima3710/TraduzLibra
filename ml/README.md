@@ -63,6 +63,20 @@ uv run python -m traduzlibra_ml.landmarks qualidade            # quadros sem mã
 
 Qualidade e o que ela muda no modelo: [`reports/minds-libras-pontos.md`](reports/minds-libras-pontos.md).
 
+## Avaliação
+
+Toda avaliação deixa uma pessoa inteira de fora por rodada (12 rodadas, [ADR-0010](../docs/adr/0010-avaliacao-por-pessoa-nao-vista.md)), com hiperparâmetros escolhidos só com as pessoas de treino. A rotina (`evaluate.py`) recebe uma função `fit(treino, semente)` e serve para qualquer modelo.
+
+```bash
+uv run python -m traduzlibra_ml.baseline --saida reports/linha-de-base.md   # ~1 min
+```
+
+| Modelo | Acerto com pessoa não vista | Pior pessoa | Relatório |
+| --- | --- | --- | --- |
+| Linha de base: resumo do vídeo + regressão logística | 92,3% (± 5,6 pp) | 81,1% | [`reports/linha-de-base.md`](reports/linha-de-base.md) |
+
+São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fluxo contínuo do app.
+
 ## Medições do ambiente de desenvolvimento
 
 PC Windows, 6 núcleos, só CPU (`doctor`, 2026-12-09):
