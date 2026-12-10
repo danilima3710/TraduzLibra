@@ -1,8 +1,8 @@
-import { useEffect, useState, type Dispatch, type RefObject } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type RefObject } from 'react'
 import type { RecognitionEvent } from '../recognition/recognitionMachine'
 import { clearCanvas, drawHands } from './drawHands'
 import { HandPresence } from './HandPresence'
-import type { HandTracker } from './HandTracker'
+import type { HandFrame, HandTracker } from './HandTracker'
 
 export type TrackingStatus = 'idle' | 'loading' | 'running' | 'error'
 
@@ -29,6 +29,8 @@ interface Options {
   dispatch: Dispatch<RecognitionEvent>
   schedule?: FrameScheduler
   now?: () => number
+  /** Recebe cada quadro processado (para o reconhecimento de sinais). */
+  onFrame?: (frame: HandFrame, timestampMs: number, width: number, height: number) => void
 }
 
 /**
@@ -43,12 +45,18 @@ export function useHandTracking({
   dispatch,
   schedule = defaultScheduler,
   now = defaultNow,
+  onFrame,
 }: Options) {
   // Resultado do carregamento desta ativação; enquanto for null, está carregando.
   const [loadResult, setLoadResult] = useState<'running' | 'error' | null>(null)
   const [fps, setFps] = useState(0)
   // null enquanto ainda não dá para dizer (início, ou mão piscando no quadro).
   const [handsVisible, setHandsVisible] = useState<boolean | null>(null)
+  // Guardado numa ref para trocar o callback sem reiniciar o detector.
+  const onFrameRef = useRef(onFrame)
+  useEffect(() => {
+    onFrameRef.current = onFrame
+  }, [onFrame])
 
   useEffect(() => {
     if (!tracker || !active) return
@@ -72,6 +80,7 @@ export function useHandTracking({
         lastTs = ts
         const frame = tracker.detect(video, ts)
         if (canvas) drawHands(canvas, frame, video.videoWidth, video.videoHeight)
+        onFrameRef.current?.(frame, ts, video.videoWidth, video.videoHeight)
 
         const change = presence.update(frame.hands.length, ts)
         if (change === 'found') {

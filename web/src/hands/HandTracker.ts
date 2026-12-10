@@ -8,6 +8,10 @@ export interface Point {
 export interface HandFrame {
   /** Uma lista de 21 pontos por mão encontrada (0, 1 ou 2 mãos). */
   hands: Point[][]
+  /** "Left" ou "Right" segundo o MediaPipe, na mesma ordem de `hands`. */
+  handedness?: string[]
+  /** 33 pontos do Pose Landmarker, quando a pose está ligada; null se não achou a pessoa. */
+  pose?: Point[] | null
 }
 
 export type TrackerSource = HTMLVideoElement | HTMLCanvasElement
