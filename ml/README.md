@@ -35,11 +35,27 @@ uv venv --python "$env:APPDATA\uv\python\cpython-3.12.16-windows-x86_64-none\pyt
 uv sync
 ```
 
+## Dados: MINDS-Libras
+
+Única base de treino ([ADR-0009](../docs/adr/0009-dados-e-licencas.md)): CC BY 4.0, licença e crédito em [`data/LICENSES.md`](data/LICENSES.md). São 1.158 vídeos de 12 pessoas e 20 sinais, em 12 zips com **64,8 GB** no total. Inventário em [`reports/minds-libras-inventario.md`](reports/minds-libras-inventario.md).
+
+```bash
+uv run python -m traduzlibra_ml.minds conferir              # licença, tamanhos e MD5 iguais aos do Zenodo?
+uv run python -m traduzlibra_ml.minds inventario --remoto   # lê só o índice dos zips (poucos KB)
+uv run python -m traduzlibra_ml.minds baixar --pessoas 7    # uma pessoa (2,5 GB), para testar
+uv run python -m traduzlibra_ml.minds baixar                # todas (64,8 GB)
+uv run python -m traduzlibra_ml.minds inventario            # conta os vídeos baixados
+```
+
+**Pelo navegador:** o Zenodo limita a velocidade (cerca de 1,7 MB/s, ~11 h para tudo), então pode ser mais prático baixar os zips pela [página do registro](https://zenodo.org/records/2667329). Salve em `ml/data/minds-libras/zips/` com o nome original (`Sinalizador01.zip`…) e rode `baixar`: ele não baixa de novo, só confere o MD5 de cada zip, extrai e apaga o zip.
+
+O `baixar` retoma downloads interrompidos (arquivo `.part`), confere o MD5 de cada zip, extrai só os vídeos para `data/minds-libras/videos/` e apaga o zip (use `--manter-zip` para guardar). Espaço necessário: cerca de 65 GB para os vídeos, mais o maior zip (8,4 GB) durante a extração.
+
 ## Medições do ambiente de desenvolvimento
 
 PC Windows, 6 núcleos, só CPU (`doctor`, 2026-12-09):
 
-| Etapa | Tempo | Estimativa para a MINDS-Libras (~1.155 vídeos) |
+| Etapa | Tempo | Estimativa para a MINDS-Libras (1.158 vídeos) |
 | --- | --- | --- |
-| Mãos + pose por quadro | 23,6 ms | Extrair tudo a 15 quadros/s: ~20 min |
+| Mãos + pose por quadro | 23,6 ms (imagem sintética 640×480) | Os vídeos são 1080p: decodificar vai pesar mais. Remedir na #27 |
 | Treino do modelo de 1,38 M parâmetros | 115 ms por lote de 64 janelas | Dá para fazer as 12 rodadas de avaliação em poucas horas na CPU |
