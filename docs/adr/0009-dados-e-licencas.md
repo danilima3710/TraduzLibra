@@ -1,6 +1,6 @@
 # ADR-0009 — MINDS-Libras como única base de treino no P0
 
-- **Status:** Aceito (licença a confirmar na página original antes do primeiro treino)
+- **Status:** Aceito (licença da MINDS-Libras confirmada em 2026-12-10)
 - **Data:** 2026-12-08
 - **Requisitos:** R3, R10 · Risco "vocabulário pouco útil"
 
@@ -32,3 +32,19 @@ Regras operacionais:
 - (+) O modelo publicado tem origem limpa e auditável.
 - (−) Os 20 sinais da MINDS-Libras provam a técnica, mas não sustentam uma conversa cotidiana — o README deve dizer isso claramente, e o roteiro de "conversa curta" das métricas precisa ser montado com esses sinais.
 - (−) R10 depende de recrutar e gravar pessoas, o que exige tempo além das 5 h/semana; planejar na fase 2, como o PRD recomenda.
+
+## Notas (2026-12-10, #26)
+
+**Licença confirmada** na página original (https://zenodo.org/records/2667329): CC BY 4.0, única versão do registro. Detalhes e texto de crédito em [`ml/data/LICENSES.md`](../../ml/data/LICENSES.md); o comando `uv run python -m traduzlibra_ml.minds conferir` compara licença, tamanhos e MD5 com o Zenodo.
+
+**A base é maior do que o PRD indicava:** 64,8 GB em 12 zips (um por pessoa), com 1.158 vídeos 1080p a 30 quadros/s. O download fica fora do git e o script apaga cada zip depois de extrair. Inventário completo em [`ml/reports/minds-libras-inventario.md`](../../ml/reports/minds-libras-inventario.md).
+
+**Os 20 sinais e a "conversa curta" (#14):**
+
+| Utilidade numa conversa | Sinais |
+| --- | --- |
+| Dá para montar frases curtas | Acontecer, Aluno, Banheiro, Conhecer, Filho, Medo, Ruim, Vontade, Aproveitar, Barulho, Cinco |
+| Objetos ou lugares, úteis só em contexto | Banco, Bala, Maçã, Vacina, Esquina, Amarelo, Espelho |
+| Pouco úteis para conversa | Sapo, América |
+
+Isso confirma a consequência já registrada: a base prova a técnica, mas não sustenta uma conversa cotidiana. O roteiro de teste da #32 será montado com perguntas e respostas curtas (por exemplo, "Onde fica o banheiro?" → Banheiro + Esquina; "Tem medo de vacina?" → Medo + Vacina), sinal a sinal, e o README precisa dizer claramente que o vocabulário é de demonstração.

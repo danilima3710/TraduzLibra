@@ -17,7 +17,7 @@ Cada ADR registra uma decisão: contexto, o que foi decidido, alternativas desca
 | [0006](0006-modelo-temporal-e-runtime-onnx.md) | Modelo temporal leve em PyTorch, exportado para ONNX Runtime Web | R3, R7, R12 | Aceito (#2) |
 | [0007](0007-fluidez-janelas-e-rejeicao.md) | Janelas sobrepostas, classe "nenhum sinal" e limiar de rejeição | R4, R5 | Aceito (parâmetros propostos) |
 | [0008](0008-contrato-modelo-web.md) | Contrato versionado entre o treino e o app (`model.onnx` + `model.json`) | R3, R4, R5 | Proposto |
-| [0009](0009-dados-e-licencas.md) | MINDS-Libras como única base de treino no P0 | R3, R10 | Aceito (licença a confirmar) |
+| [0009](0009-dados-e-licencas.md) | MINDS-Libras como única base de treino no P0 | R3, R10 | Aceito |
 | [0010](0010-avaliacao-por-pessoa-nao-vista.md) | Avaliação deixando uma pessoa de fora, com resultados no repositório | Métricas, Objetivo 4 | Aceito |
 | [0011](0011-privacidade-no-aparelho.md) | Vídeo só no aparelho, garantido por arquitetura e CSP | R7 | Aceito |
 | [0012](0012-interface-por-icones-e-estados.md) | Interface por ícones e uma máquina de estados visível | R5, R6 | Aceito (#8) |
