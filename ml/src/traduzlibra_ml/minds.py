@@ -272,12 +272,26 @@ def md5sum(path: Path, chunk: int = 1 << 20) -> str:
     return digest.hexdigest()
 
 
+def verify_zip(signer: int, path: Path) -> None:
+    """Confere tamanho e MD5 de um zip já baixado (pelo script ou pelo navegador)."""
+    size, md5 = MANIFEST[signer]
+    if path.stat().st_size != size:
+        raise OSError(f"{path.name}: tamanho {path.stat().st_size}, esperado {size}. Download incompleto?")
+    got = md5sum(path)
+    if got != md5:
+        raise OSError(f"{path.name}: MD5 {got}, esperado {md5}. Baixe este arquivo de novo.")
+
+
 def download_zip(signer: int, dest: Path, progress: bool = True) -> Path:
-    """Baixa um zip com retomada (``.part``) e confere tamanho e MD5 do manifesto."""
+    """Baixa um zip com retomada (``.part``) e confere tamanho e MD5 do manifesto.
+
+    Se o zip completo já estiver em ``dest`` (por exemplo, baixado pelo navegador), só confere.
+    """
     size, md5 = MANIFEST[signer]
     dest.mkdir(parents=True, exist_ok=True)
     target = dest / zip_name(signer)
-    if target.exists() and target.stat().st_size == size:
+    if target.exists():
+        verify_zip(signer, target)
         return target
     part = target.with_suffix(".zip.part")
     start = part.stat().st_size if part.exists() else 0

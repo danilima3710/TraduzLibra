@@ -47,6 +47,8 @@ uv run python -m traduzlibra_ml.minds baixar                # todas (64,8 GB)
 uv run python -m traduzlibra_ml.minds inventario            # conta os vídeos baixados
 ```
 
+**Pelo navegador:** o Zenodo limita a velocidade (cerca de 1,7 MB/s, ~11 h para tudo), então pode ser mais prático baixar os zips pela [página do registro](https://zenodo.org/records/2667329). Salve em `ml/data/minds-libras/zips/` com o nome original (`Sinalizador01.zip`…) e rode `baixar`: ele não baixa de novo, só confere o MD5 de cada zip, extrai e apaga o zip.
+
 O `baixar` retoma downloads interrompidos (arquivo `.part`), confere o MD5 de cada zip, extrai só os vídeos para `data/minds-libras/videos/` e apaga o zip (use `--manter-zip` para guardar). Espaço necessário: cerca de 65 GB para os vídeos, mais o maior zip (8,4 GB) durante a extração.
 
 ## Medições do ambiente de desenvolvimento

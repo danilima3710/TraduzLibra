@@ -97,3 +97,24 @@ def test_md5(tmp_path):
 def test_manifesto_tem_as_12_pessoas_e_64_8_gb():
     assert sorted(minds.MANIFEST) == list(range(1, 13))
     assert round(sum(size for size, _ in minds.MANIFEST.values()) / 1e9, 1) == 64.8
+
+
+def test_zip_baixado_pelo_navegador_e_conferido_sem_rede(tmp_path, monkeypatch):
+    data = _zip_bytes()
+    import hashlib
+
+    monkeypatch.setitem(minds.MANIFEST, 1, (len(data), hashlib.md5(data).hexdigest()))
+    monkeypatch.setattr(minds.urllib.request, "urlopen", lambda *a, **k: pytest.fail("não devia baixar"))
+    (tmp_path / "Sinalizador01.zip").write_bytes(data)
+    assert minds.download_zip(1, tmp_path) == tmp_path / "Sinalizador01.zip"
+
+
+@pytest.mark.parametrize("corrupt", [lambda d: d[:-1], lambda d: d[:-1] + b"?"])
+def test_zip_incompleto_ou_corrompido_e_recusado(tmp_path, monkeypatch, corrupt):
+    data = _zip_bytes()
+    import hashlib
+
+    monkeypatch.setitem(minds.MANIFEST, 1, (len(data), hashlib.md5(data).hexdigest()))
+    (tmp_path / "Sinalizador01.zip").write_bytes(corrupt(data))
+    with pytest.raises(OSError):
+        minds.verify_zip(1, tmp_path / "Sinalizador01.zip")
