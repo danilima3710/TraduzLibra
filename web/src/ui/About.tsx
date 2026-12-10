@@ -63,7 +63,8 @@ export function About() {
         </h3>
         <p>
           Para funcionar, o app baixa o avatar do VLibras (vlibras.gov.br e cdn.jsdelivr.net) e, ao ligar a câmera, o
-          detector de mãos MediaPipe (cdn.jsdelivr.net e storage.googleapis.com). São só downloads.
+          detector de mãos e do corpo MediaPipe (cdn.jsdelivr.net e storage.googleapis.com), o ONNX Runtime
+          (cdn.jsdelivr.net) e o modelo de sinais (deste site). São só downloads: o reconhecimento roda no aparelho.
         </p>
         <p>
           O MediaPipe pode tentar enviar estatísticas de uso ao Google; a política de segurança deste site bloqueia esse
@@ -103,6 +104,17 @@ export function About() {
           <li>
             <strong>Detector de mãos e do corpo:</strong>{' '}
             <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>, do Google, sob licença Apache-2.0.
+          </li>
+          <li>
+            <strong>Dados de treino do reconhecimento de sinais:</strong> MINDS-Libras, de S. G. M. Almeida, T. M.
+            Rezende, G. T. B. Almeida, A. C. R. Toffolo e F. G. Guimarães (Zenodo, 2019,{' '}
+            <a href="https://doi.org/10.5281/zenodo.2667329">doi:10.5281/zenodo.2667329</a>), sob licença{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC BY 4.0</a>. O modelo foi treinado com os
+            pontos do corpo extraídos dos vídeos; nenhum vídeo é distribuído.
+          </li>
+          <li>
+            <strong>Execução do modelo:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime</a>,
+            da Microsoft, sob licença MIT.
           </li>
           <li>
             <strong>Código do TraduzLibra:</strong> <a href={REPO}>github.com/danilima3710/TraduzLibra</a>.
