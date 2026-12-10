@@ -69,13 +69,16 @@ Toda avaliação deixa uma pessoa inteira de fora por rodada (12 rodadas, [ADR-0
 
 ```bash
 uv run python -m traduzlibra_ml.baseline --saida reports/linha-de-base.md   # ~1 min
+uv run python -m traduzlibra_ml.temporal avaliar --saida reports/modelo-temporal.md   # ~80 min
+uv run python -m traduzlibra_ml.temporal treinar --epocas 30 --limiar 0.85 --saida data/modelos/2026.12.0.pt
 ```
 
 | Modelo | Acerto com pessoa não vista | Pior pessoa | Relatório |
 | --- | --- | --- | --- |
 | Linha de base: resumo do vídeo + regressão logística | 92,3% (± 5,6 pp) | 81,1% | [`reports/linha-de-base.md`](reports/linha-de-base.md) |
+| Modelo temporal: janelas de 2 s, Conv1d + GRU (o do app) | 94,9% (± 5,6 pp) | 83,0% | [`reports/modelo-temporal.md`](reports/modelo-temporal.md) |
 
-São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fluxo contínuo do app.
+São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fluxo contínuo do app. O modelo temporal também é medido como o app o usa, janela a janela com o decodificador: 89,8% certo, 3,7% palavra errada e 6,5% "não entendi".
 
 ## Medições do ambiente de desenvolvimento
 
