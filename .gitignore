@@ -14,6 +14,8 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 .pytest_cache/
+.ruff_cache/
+*.task
 
 # Dados de treino, vídeos e gravações (ADR-0009): nunca versionar
 ml/data/*

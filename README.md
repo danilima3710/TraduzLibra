@@ -1,6 +1,7 @@
 # TraduzLibra
 
 [![web](https://github.com/danilima3710/TraduzLibra/actions/workflows/web.yml/badge.svg)](https://github.com/danilima3710/TraduzLibra/actions/workflows/web.yml)
+[![ml](https://github.com/danilima3710/TraduzLibra/actions/workflows/ml.yml/badge.svg)](https://github.com/danilima3710/TraduzLibra/actions/workflows/ml.yml)
 
 App web para uma pessoa surda e uma pessoa ouvinte conversarem na mesma tela:
 
@@ -80,6 +81,7 @@ web/
     ui/            telas e componentes
   spikes/          páginas de teste manual (VLibras, MediaPipe + ONNX)
   csp.ts           Content-Security-Policy inserida no build
+ml/                Python: extração de pontos, treino, avaliação e exportação (fase 2)
 docs/adr/          decisões de arquitetura
 ```
 
@@ -125,6 +127,8 @@ npm run lint     # oxlint
 npm run build    # gera web/dist, com a CSP
 npm run preview  # serve o build em http://localhost:4173/TraduzLibra/
 ```
+
+A metade de treino (`ml/`, Python com [uv](https://docs.astral.sh/uv/)) tem instruções próprias em [`ml/README.md`](ml/README.md). Não precisa de GPU.
 
 A página de medição do spike #2 fica em `/TraduzLibra/spikes/mediapipe.html` (localmente ou [no site publicado](https://danilima3710.github.io/TraduzLibra/spikes/mediapipe.html)). Abra no celular, toque em **Iniciar**, deixe rodar cerca de 20 s com as mãos na frente da câmera e copie o resultado.
 
