@@ -43,9 +43,14 @@ export default function App({ avatar, speech, camera, handTracker, signClassifie
   return (
     <div className="app">
       <header className="app-header">
-        <div>
-          <h1>TraduzLibra</h1>
-          <p>Conversa entre Libras e português.</p>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <HandIcon />
+          </span>
+          <div>
+            <h1>TraduzLibra</h1>
+            <p>Conversa entre Libras e português.</p>
+          </div>
         </div>
         {view === 'conversation' ? (
           <a className="header-link" href="#sobre">
