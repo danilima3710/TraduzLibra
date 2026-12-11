@@ -10,6 +10,9 @@
  * - cdn.jsdelivr.net: parte do widget VLibras (script, ícones, fontes) e o WASM do MediaPipe e do ONNX Runtime;
  * - storage.googleapis.com: modelos do MediaPipe (.task).
  *
+ * - backend da frase natural (ADR-0014): só quando o build recebe `VITE_FRASE_API_URL`; recebe
+ *   apenas os ids dos sinais reconhecidos.
+ *
  * Nada da câmera é enviado: `connect-src` não libera nenhum outro destino.
  * Qualquer domínio novo precisa entrar aqui e no ADR-0011.
  */
@@ -18,6 +21,27 @@ const VLIBRAS = 'https://vlibras.gov.br'
 const VLIBRAS_TRANSLATE = 'https://traducao2.vlibras.gov.br'
 const JSDELIVR = 'https://cdn.jsdelivr.net'
 const MEDIAPIPE_MODELS = 'https://storage.googleapis.com'
+
+/**
+ * Origem do backend da frase natural, validada: HTTPS, ou HTTP só em localhost.
+ * Vazio ou ausente → nenhum backend liberado.
+ */
+export function backendOrigin(url: string | undefined): string | null {
+  if (!url) return null
+  const parsed = new URL(url)
+  const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
+  if (parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) {
+    throw new Error(`VITE_FRASE_API_URL precisa ser HTTPS: ${url}`)
+  }
+  return parsed.origin
+}
+
+/** Diretivas da CSP; com `fraseApiUrl`, a origem do backend entra só em `connect-src`. */
+export function cspDirectives(fraseApiUrl?: string): Record<string, string[]> {
+  const backend = backendOrigin(fraseApiUrl)
+  if (!backend) return CSP_DIRECTIVES
+  return { ...CSP_DIRECTIVES, 'connect-src': [...CSP_DIRECTIVES['connect-src'], backend] }
+}
 
 export const CSP_DIRECTIVES: Record<string, string[]> = {
   'default-src': ["'self'"],

@@ -40,6 +40,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          # Endereço do backend da frase natural (ADR-0014). Variável do repositório, vazia até o deploy no Render.
+          VITE_FRASE_API_URL: ${{ vars.FRASE_API_URL }}
 
       - name: Guardar o site para o deploy
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

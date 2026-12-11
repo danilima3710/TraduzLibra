@@ -48,3 +48,7 @@ A fase 3 precisa gravar sequências de pessoas fora da base (ADR-0010). Para iss
 - **Só por download local:** o arquivo sai pelo botão de baixar do navegador. Nada vai para a rede, e a CSP continua igual.
 
 O fluxo de conversa segue sem salvar nada. Protocolo completo em [`docs/gravacao/protocolo.md`](../gravacao/protocolo.md).
+
+## Notas (2026-12-11, #68)
+
+A frase natural ([ADR-0014](0014-frase-natural-com-modelo-de-linguagem.md)) acrescenta um destino em `connect-src`: o backend do TraduzLibra, só quando o build recebe `VITE_FRASE_API_URL` (HTTPS obrigatório). Ele recebe apenas os ids dos sinais reconhecidos; vídeo e pontos do corpo continuam sem ter para onde ir. A tela "Sobre" mostra o item "Sinais enviados para formar a frase" só nesse caso.
