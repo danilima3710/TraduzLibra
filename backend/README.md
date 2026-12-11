@@ -4,7 +4,12 @@ Serviço Spring Boot que transforma sinais reconhecidos em uma frase em portugu�
 
 - **Só aceita ids de sinais** do vocabulário publicado pelo app (`web/public/models/<versão>/model.json`, copiado no build), de 1 a 8. Texto livre é recusado.
 - **Não recebe** vídeo, pontos do corpo, áudio nem identificador da pessoa, e não grava as sequências.
-- Por enquanto, a frase é **literal** (`FraseLiteral`): as palavras na ordem dos sinais. O modelo de linguagem entra na [#67](https://github.com/danilima3710/TraduzLibra/issues/67).
+- **Com `ANTHROPIC_API_KEY` definida**, a frase vem do **Claude Haiku 5.5** (`FraseClaude`): esforço baixo, saída estruturada `{frase}` e instruções que proíbem acrescentar informação. Os exemplos das instruções são provisórios e esperam a revisão de quem sabe Libras ([#70](https://github.com/danilima3710/TraduzLibra/issues/70)).
+- **Sem a chave**, a frase é **literal** (`FraseLiteral`): as palavras na ordem dos sinais. É o que roda nos testes e no CI.
+- **Cache em memória** por sequência: a mesma lista de sinais não chama o modelo de novo.
+- **Limites:** por IP, 20 frases por minuto e 300 por dia; no total, 3.000 por dia. Acima disso, a resposta é `429`. O teto de gasto mensal fica no console da Anthropic.
+- **CORS:** só o site do app e `localhost:5173` e `localhost:4173`.
+- **Logs:** registram só o tipo de erro, nunca os sinais.
 
 ## API
 
@@ -15,6 +20,20 @@ POST /api/frase   {"modelVersion": "2026.12.1", "sinais": ["BANHEIRO", "MAÇÃ"]
 ```
 
 Pedido inválido, sinal fora do vocabulário ou versão desconhecida → `400 {"erro": "..."}`.
+O modelo recusou, falhou ou respondeu fora do formato → `503 {"erro": "Frase indisponível"}`; o app mostra só os sinais.
+Limite de pedidos → `429`.
+
+## Configuração
+
+| Variável ou propriedade | Padrão | Para quê |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | vazia (frase literal) | Chave da API. Só no servidor (Render), nunca no repositório |
+| `PORT` | `8080` | Porta (o Render define) |
+| `traduzlibra.cors.origens` | site do app e localhost | Origens liberadas no CORS |
+| `traduzlibra.limite.por-minuto` / `por-dia` / `total-por-dia` | 20 / 300 / 3000 | Limites contra abuso |
+| `traduzlibra.cache.frases` | 2000 | Frases guardadas em memória |
+
+As propriedades podem ser trocadas por variável de ambiente, como `TRADUZLIBRA_LIMITE_POR_DIA=100`.
 
 ## Rodar
 
