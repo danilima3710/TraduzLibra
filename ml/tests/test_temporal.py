@@ -156,3 +156,42 @@ def test_window_can_change_at_runtime():
     finally:
         temporal.set_window(old)
     assert temporal.WINDOW == old == 20
+
+
+def _padded(label: int, signer: int, value: float) -> Padded:
+    """Repouso de WINDOW quadros, sinal de 15 quadros com valor ``value``, repouso de WINDOW quadros."""
+    x = np.zeros((2 * WINDOW + 15, FEATURES), dtype=np.float32)
+    x[:, -3:] = 1
+    x[WINDOW : WINDOW + 15, 0] = value
+    return Padded(x, (WINDOW, WINDOW + 15), label, signer)
+
+
+def test_janela_de_emenda_rotula_pelo_sinal_que_domina():
+    from traduzlibra_ml.temporal import seam_window
+
+    rng = np.random.default_rng(0)
+    a, b = _padded(3, 1, 1.0), _padded(7, 1, 2.0)
+    labels = []
+    for _ in range(300):
+        got = seam_window(a, b, rng)
+        if got is None:
+            continue
+        w, label = got
+        assert w.shape == (WINDOW, FEATURES)
+        assert label in (3, 7)
+        # O sinal rotulado é o que mais aparece na janela.
+        share = {3: np.mean(w[:, 0] == 1.0), 7: np.mean(w[:, 0] == 2.0)}
+        assert share[label] > share[10 - label]
+        labels.append(label)
+    assert {3, 7} <= set(labels)
+
+
+def test_sample_epoch_com_emendas_so_junta_a_mesma_pessoa():
+    from traduzlibra_ml.temporal import sample_epoch
+
+    rng = np.random.default_rng(0)
+    padded = [_padded(1, 1, 1.0), _padded(2, 1, 2.0), _padded(3, 2, 3.0)]
+    cfg = TrainConfig(positives_per_video=0, nones_per_video=0, seam_windows=4, mirror_p=0, hand_drop_p=0)
+    xs, ys = sample_epoch(padded, rng, cfg)
+    assert len(xs) == len(ys) > 0
+    assert set(ys) <= {1, 2}  # a pessoa 2 tem um sinal só: não há com quem emendar
