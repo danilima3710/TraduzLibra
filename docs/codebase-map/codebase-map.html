@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codebase Map — TraduzLibra</title>
+<style>
+  :root{
+    --bg:#f7f7f8; --bg-elev:#ffffff; --text:#1b1d21; --text-dim:#565c66;
+    --border:#e2e4e8; --accent:#2f6fed; --accent-soft:#eaf0ff;
+    --code-bg:#f1f2f5; --code-text:#3b3f46; --pill-bg:#eef1f6;
+    --shadow: 0 1px 3px rgba(20,20,30,.06), 0 1px 2px rgba(20,20,30,.08);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#14161a; --bg-elev:#1c1f25; --text:#e7e9ee; --text-dim:#9aa3b2;
+      --border:#2b2f37; --accent:#6f9bff; --accent-soft:#1c2540;
+      --code-bg:#11141a; --code-text:#c6cbd6; --pill-bg:#232833;
+      --shadow: 0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14161a; --bg-elev:#1c1f25; --text:#e7e9ee; --text-dim:#9aa3b2;
+    --border:#2b2f37; --accent:#6f9bff; --accent-soft:#1c2540;
+    --code-bg:#11141a; --code-text:#c6cbd6; --pill-bg:#232833;
+    --shadow: 0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.6;
+  }
+  a{color:var(--accent); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  code, pre{
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  code{
+    background:var(--code-bg); color:var(--code-text);
+    padding:.12em .4em; border-radius:5px; font-size:.88em;
+  }
+  pre{
+    background:var(--code-bg); color:var(--code-text);
+    padding:14px 16px; border-radius:10px; overflow-x:auto;
+    border:1px solid var(--border); font-size:.85em;
+  }
+  pre code{ background:none; padding:0; border-radius:0; font-size:1em; }
+  pre.mermaid{ background:var(--bg-elev); text-align:center; }
+
+  .mermaid-wrap{
+    position:relative; overflow:hidden; border:1px solid var(--border);
+    border-radius:10px; background:var(--bg-elev); height:min(70vh, 620px);
+    margin:16px 0;
+  }
+  .mermaid-wrap pre.mermaid{
+    border:none; margin:0; height:100%; padding:0; border-radius:0;
+    display:flex; align-items:flex-start; justify-content:flex-start;
+  }
+  .mermaid-wrap svg{ cursor:grab; touch-action:none; }
+  .mermaid-zoom-controls{
+    position:absolute; top:10px; right:10px; z-index:5;
+    display:flex; gap:6px;
+  }
+  .mermaid-zoom-controls button{
+    width:28px; height:28px; border-radius:6px; border:1px solid var(--border);
+    background:var(--bg-elev); color:var(--text); cursor:pointer;
+    font-size:1rem; line-height:1; box-shadow:var(--shadow);
+  }
+  .mermaid-zoom-controls button:hover{ background:var(--pill-bg); }
+  .mermaid-hint{
+    position:absolute; bottom:8px; left:10px; z-index:5;
+    font-size:.72rem; color:var(--text-dim); background:var(--bg-elev);
+    border:1px solid var(--border); border-radius:6px; padding:2px 8px;
+    pointer-events:none;
+  }
+
+  .layout{ display:flex; min-height:100vh; }
+  .toc{
+    width:290px; flex:0 0 290px; position:sticky; top:0; align-self:flex-start;
+    height:100vh; overflow-y:auto; border-right:1px solid var(--border);
+    background:var(--bg-elev); padding:20px 18px 40px;
+  }
+  .toc h2{ font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--text-dim); margin:22px 0 8px; }
+  .toc h2:first-child{ margin-top:0; }
+  .toc a{ display:block; color:var(--text); font-size:.86rem; padding:5px 8px;
+    border-radius:6px; margin-bottom:1px; }
+  .toc a:hover{ background:var(--pill-bg); text-decoration:none; }
+  .toc a.sub{ padding-left:20px; font-size:.8rem; color:var(--text-dim); }
+  .toc-brand{ font-weight:700; font-size:.95rem; margin-bottom:2px; }
+  .toc-brand small{ display:block; font-weight:400; color:var(--text-dim); font-size:.72rem; margin-top:2px;}
+
+  main{ flex:1 1 auto; min-width:0; padding:40px clamp(20px,5vw,64px) 100px; max-width:980px; }
+
+  .top-meta{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 28px; }
+  .pill{ background:var(--pill-bg); border:1px solid var(--border); border-radius:999px;
+    padding:4px 12px; font-size:.78rem; color:var(--text-dim); }
+
+  h1{ font-size:1.9rem; margin:0 0 6px; }
+  .subtitle{ color:var(--text-dim); font-size:.95rem; margin:0 0 4px; }
+  h2{ font-size:1.35rem; margin:44px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--border); scroll-margin-top:20px; }
+  h3{ font-size:1.08rem; margin:30px 0 10px; scroll-margin-top:20px; }
+  h4{ font-size:.95rem; margin:20px 0 8px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.03em; font-size:.75rem;}
+  p{ margin:10px 0; }
+  ul, ol{ padding-left:1.35em; margin:10px 0; }
+  li{ margin:5px 0; }
+  li > ul, li > ol{ margin:6px 0; }
+
+  table{ border-collapse:collapse; width:100%; margin:14px 0; font-size:.86rem; }
+  th, td{ border:1px solid var(--border); padding:7px 10px; text-align:left; vertical-align:top; }
+  th{ background:var(--pill-bg); }
+
+  .callout{
+    background:var(--accent-soft); border:1px solid var(--border);
+    border-left:4px solid var(--accent); border-radius:8px;
+    padding:12px 16px; margin:16px 0; font-size:.92rem;
+  }
+
+  details.module{
+    background:var(--bg-elev); border:1px solid var(--border); border-radius:10px;
+    margin:14px 0; padding:2px 18px; box-shadow:var(--shadow);
+  }
+  details.module summary{
+    cursor:pointer; padding:14px 0; font-weight:600; font-size:1.02rem;
+    list-style:none; display:flex; align-items:center; gap:8px;
+  }
+  details.module summary::-webkit-details-marker{ display:none; }
+  details.module summary::before{
+    content:"▸"; display:inline-block; color:var(--accent);
+    transition:transform .15s ease;
+  }
+  details.module[open] summary::before{ transform:rotate(90deg); }
+  details.module .body{ padding-bottom:18px; }
+
+  .gotcha-list li::marker{ font-weight:700; color:var(--accent); }
+  .gotcha-list li{ margin-bottom:12px; }
+
+  .files-key{ background:var(--pill-bg); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:.86rem; }
+  .files-key li{ margin:4px 0; }
+
+  .theme-toggle{
+    position:fixed; top:16px; right:20px; z-index:20;
+    background:var(--bg-elev); border:1px solid var(--border); border-radius:999px;
+    padding:6px 14px; font-size:.8rem; color:var(--text); cursor:pointer; box-shadow:var(--shadow);
+  }
+  hr{ border:none; border-top:1px solid var(--border); margin:32px 0; }
+
+  @media (max-width: 860px){
+    .layout{ flex-direction:column; }
+    .toc{ position:relative; height:auto; width:100%; flex:none; max-height:280px; }
+    main{ padding:28px 18px 80px; }
+    .theme-toggle{ position:static; margin-bottom:16px; display:inline-block; }
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" type="button">🌓 Alternar tema</button>
+
+<div class="layout">
+  <nav class="toc" aria-label="Sumário">
+    <div class="toc-brand">Codebase Map<small>TraduzLibra</small></div>
+    <h2>Sumário</h2>
+    <a href="#system-overview">System Overview</a>
+    <a href="#directory-structure">Directory Structure</a>
+    <a href="#module-guide">Module Guide</a>
+    <a class="sub" href="#websrcavatar-português-libras">web/src/avatar — Português → Libras</a>
+    <a class="sub" href="#websrcspeech-fala-texto">web/src/speech — Fala → texto</a>
+    <a class="sub" href="#websrchands-detector-de-mãos-e-pose">web/src/hands — Detector de mãos e pose</a>
+    <a class="sub" href="#websrcrecognition-libras-português">web/src/recognition — Libras → português</a>
+    <a class="sub" href="#websrcrecording-gravação-de-sequências-fase-3">web/src/recording — Gravação de sequências (fase 3)</a>
+    <a class="sub" href="#websrcui-e-app-telas">web/src/ui e App — Telas</a>
+    <a class="sub" href="#web-build-csp-e-spikes">web — build, CSP e spikes</a>
+    <a class="sub" href="#mlsrctraduzlibra_ml-treino-e-avaliação">ml/src/traduzlibra_ml — Treino e avaliação</a>
+    <a href="#data-flow">Data Flow</a>
+    <a class="sub" href="#reconhecimento-de-sinais-libras-português">Reconhecimento de sinais (Libras → português)</a>
+    <a class="sub" href="#português-libras">Português → Libras</a>
+    <a class="sub" href="#treino-app">Treino → app</a>
+    <a class="sub" href="#gravação-fase-3">Gravação (fase 3)</a>
+    <a href="#conventions">Conventions</a>
+    <a href="#gotchas">Gotchas</a>
+    <a href="#navigation-guide">Navigation Guide</a>
+  </nav>
+
+  <main>
+    <h1>Codebase Map — TraduzLibra</h1>
+    <p class="subtitle">Gerado a partir de <code>docs/codebase-map/CODEBASE_MAP.md</code> (Cartographer). Última varredura: 2026-12-11T18:10:00Z</p>
+    <div class="top-meta"><span class="pill">151 arquivos</span><span class="pill">244 000 tokens</span></div>
+
+<h2 id="system-overview">System Overview</h2>
+<p>App web para uma pessoa surda e uma ouvinte conversarem na mesma tela: <strong>português → Libras</strong> (texto ou fala → avatar VLibras) e <strong>Libras → português</strong> (câmera → pontos do corpo → modelo temporal → palavras). Tudo roda no navegador; não há servidor próprio (<a href="../adr/0001-app-web-sem-backend-no-p0.md">ADR-0001</a>). O site é estático, publicado no GitHub Pages em <code>/TraduzLibra/</code> a cada merge na <code>main</code>.</p>
+<p>O repositório é um monorepo (<a href="../adr/0002-estrutura-do-repositorio.md">ADR-0002</a>) com duas metades que se falam por um contrato versionado (<a href="../adr/0008-contrato-modelo-web.md">ADR-0008</a>):</p>
+<ul>
+<li><strong><code>web/</code></strong> — React 19 + TypeScript + Vite. Usa MediaPipe Tasks Vision (mãos + pose), ONNX Runtime Web (modelo de sinais), Web Speech API (fala) e o widget VLibras (avatar).</li>
+<li><strong><code>ml/</code></strong> — Python 3.12 com uv. Baixa a base MINDS-Libras, extrai os pontos, treina (PyTorch, Conv1d + GRU), avalia deixando uma pessoa de fora e exporta <code>model.onnx</code> + <code>model.json</code> para <code>web/public/models/&lt;versão&gt;/</code>.</li>
+</ul>
+<pre class="mermaid">
+flowchart LR
+  subgraph Navegador[&quot;Navegador (no aparelho)&quot;]
+    direction LR
+    TXT[&quot;Teclado&quot;] --&gt; ED[&quot;TextToSign&lt;br/&gt;texto editável&quot;]
+    MIC[&quot;Microfone&quot;] --&gt; STT[&quot;WebSpeechToText&quot;] --&gt; ED
+    ED --&gt; AV[&quot;QueuedSignAvatar&lt;br/&gt;fila de frases&quot;] --&gt; VL[&quot;VLibrasAvatar&lt;br/&gt;widget oficial&quot;]
+
+    CAM[&quot;useCamera&quot;] --&gt; MP[&quot;MediaPipeHandTracker&lt;br/&gt;mãos + pose&quot;]
+    MP --&gt; HT[&quot;useHandTracking&lt;br/&gt;presença + desenho&quot;]
+    HT --&gt; SR[&quot;SignRecognizer&lt;br/&gt;reamostra, normaliza, janelas&quot;]
+    SR --&gt; CL[&quot;OnnxSignClassifier&quot;]
+    CL --&gt; SR
+    SR --&gt; DEC[&quot;SignDecoder&quot;]
+    DEC --&gt; RM[&quot;recognitionMachine&lt;br/&gt;redutor puro&quot;]
+    HT --&gt; RM
+    RM --&gt; UI[&quot;SignerPanel&quot;]
+    HT --&gt; REC[&quot;Recorder&lt;br/&gt;modo #gravar&quot;]
+    REC --&gt; DL[&quot;download local&quot;]
+  end
+
+  VL -. &quot;texto da frase&quot; .-&gt; SVL[(&quot;VLibras&lt;br/&gt;gov.br&quot;)]
+  STT -. &quot;áudio, conforme o navegador&quot; .-&gt; SSTT[(&quot;Serviço de fala&lt;br/&gt;do navegador&quot;)]
+  CDN[(&quot;jsDelivr / Google Storage&quot;)] -- &quot;WASM e .task&quot; --&gt; MP
+
+  subgraph ML[&quot;ml/ (Python, fora do app)&quot;]
+    DS[(&quot;MINDS-Libras&quot;)] --&gt; LM[&quot;landmarks&quot;] --&gt; TR[&quot;temporal&lt;br/&gt;treino + avaliação&quot;] --&gt; EX[&quot;export&quot;]
+  end
+  EX -- &quot;model.onnx + model.json&lt;br/&gt;+ fixture de paridade&quot; --&gt; CL
+  DL -. &quot;arquivo traduzlibra-gravacao&quot; .-&gt; GR[&quot;gravacoes&lt;br/&gt;medição fase 3&quot;]
+</pre>
+<p><strong>A imagem da câmera nunca sai do aparelho</strong> (<a href="../adr/0011-privacidade-no-aparelho.md">ADR-0011</a>). Saem só o texto enviado ao VLibras e, se o microfone for usado, o áudio que o navegador manda ao próprio serviço de reconhecimento. A CSP em <code>web/csp.ts</code> garante isso no site publicado.</p>
+<p><strong>Fases</strong> (<a href="../../PRD%20Tradutor%20de%20Libras.md">PRD</a>): fase 1 (texto/fala → avatar, mãos na câmera) pronta; fase 2 (20 sinais isolados) com modelo <code>2026.12.1</code> no app; fase 3 (sequências sem pausa) em andamento — modo de gravação no app (#51) e medição das gravações em <code>ml/</code> (#52).</p>
+<h2 id="directory-structure">Directory Structure</h2>
+<pre><code>.
+├── PRD Tradutor de Libras.md     requisitos (R1–R12) e fases
+├── README.md                     visão geral, navegadores, limites, como rodar
+├── .github/workflows/
+│   ├── web.yml                   lint + testes + build; deploy no GitHub Pages na main
+│   └── ml.yml                    ruff + pytest (o treino não roda no CI)
+├── .claude/
+│   ├── launch.json               dev server (5173) e preview (4173)
+│   └── skills/atualizar-codebase-map/   esta skill
+├── docs/
+│   ├── adr/                      0001–0013: decisões de arquitetura (índice em README.md)
+│   ├── gravacao/                 protocolo e termo de consentimento da fase 3
+│   ├── images/                   capturas usadas no README e nos PRs
+│   └── codebase-map/             este mapa (md, por domínio, html)
+├── web/
+│   ├── index.html, csp.ts, vite.config.ts
+│   ├── public/models/&lt;versão&gt;/   model.onnx + model.json (gerados por ml/export)
+│   ├── spikes/                   páginas de teste manual (VLibras, MediaPipe + ONNX)
+│   └── src/
+│       ├── main.tsx              cria as implementações reais e injeta no App
+│       ├── App.tsx               telas (#, #sobre, #gravar) e guias da conversa
+│       ├── useHashView.ts        roteamento por hash
+│       ├── avatar/               SignAvatar, fila, VLibras, Fake
+│       ├── speech/               SpeechToText, Web Speech API, Fake, useDictation
+│       ├── hands/                HandTracker, MediaPipe, presença, desenho, assets
+│       ├── recognition/          câmera, máquina de estados, normalização, contrato, classificador, decodificador
+│       ├── recording/            gravação de sequências (formato, roteiro, download)
+│       └── ui/                   painéis, Sobre, ícones
+└── ml/
+    ├── pyproject.toml, uv.lock   Python 3.12, torch CPU, mediapipe==1.3.0
+    ├── src/traduzlibra_ml/       um módulo por etapa (CLI via python -m)
+    ├── tests/                    pytest
+    ├── reports/                  relatórios de avaliação (versionados)
+    └── data/                     vídeos, pontos, modelos (fora do git)
+</code></pre>
+<h2 id="module-guide">Module Guide</h2>
+<details class="module" id="websrcavatar-português-libras" open>
+<summary>web/src/avatar — Português → Libras</summary>
+<div class="body">
+<p><code>SignAvatar</code> é a interface que o resto do app conhece: <code>load()</code>, <code>translate(text) → 'signed' | 'cancelled' | 'failed'</code> (nunca rejeita), <code>cancel()</code>, <code>onStateChange()</code>; estados <code>idle | loading | ready | signing | error</code>. <code>QueuedSignAvatar</code> (abstrata) implementa fila e máquina de estados — uma frase por vez, porque enviar ao VLibras interrompe a anterior (spike #1, <a href="../adr/0003-avatar-vlibras.md">ADR-0003</a>). <code>VLibrasAvatar</code> injeta o widget oficial, põe a frase num elemento e dispara um <strong>clique sintético</strong>; início e fim vêm dos eventos <code>postMessage</code> do player Unity (<code>unityEvents.ts</code>). <code>FakeSignAvatar</code> serve para testes. <code>useAvatarState</code> expõe o estado via <code>useSyncExternalStore</code>.</p>
+</div>
+</details>
+<details class="module" id="websrcspeech-fala-texto">
+<summary>web/src/speech — Fala → texto</summary>
+<div class="body">
+<p><code>SpeechToText</code> (interface: <code>supported</code>, <code>start(handlers)</code>, <code>stop()</code>), <code>WebSpeechToText</code> (Web Speech API pt-BR, com tipos próprios porque ainda é <code>webkitSpeechRecognition</code>), <code>FakeSpeechToText</code> e <code>useDictation</code>, que acrescenta o ditado ao texto do campo sem enviar nada sozinho (<a href="../adr/0004-fala-para-texto-web-speech.md">ADR-0004</a>). No Firefox <code>supported</code> é falso e o microfone some.</p>
+</div>
+</details>
+<details class="module" id="websrchands-detector-de-mãos-e-pose">
+<summary>web/src/hands — Detector de mãos e pose</summary>
+<div class="body">
+<p><code>HandTracker</code> (interface: <code>load</code>, <code>detect(source, timestampMs) → HandFrame</code>, <code>close</code>). <code>MediaPipeHandTracker</code> importa <code>@mediapipe/tasks-vision</code> sob demanda, tenta GPU e cai para CPU, e roda o Pose Landmarker quando <code>withPose</code> (<a href="../adr/0005-reconhecimento-por-pontos-do-corpo.md">ADR-0005</a>). <code>assets.ts</code> fixa versões e URLs do WASM e dos <code>.task</code> (conferidas por <code>assets.test.ts</code> e por <code>ml/tests/test_assets.py</code>). <code>HandPresence</code> aplica histerese (2 quadros para "achou", 500 ms para "perdeu"). <code>useHandTracking</code> agenda por <code>requestVideoFrameCallback</code>, desenha o esqueleto (<code>drawHands.ts</code>), despacha <code>hands/found|lost</code> e repassa cada quadro a <code>onFrame</code>.</p>
+</div>
+</details>
+<details class="module" id="websrcrecognition-libras-português">
+<summary>web/src/recognition — Libras → português</summary>
+<div class="body">
+<ul>
+<li><code>recognitionMachine.ts</code>: redutor puro com estados <code>off → starting → ready/no-hands → recognizing → recognized/not-understood</code>, mais <code>error</code> (<a href="../adr/0012-interface-por-icones-e-estados.md">ADR-0012</a>).</li>
+<li><code>useCamera.ts</code>: liga/desliga a câmera frontal; descarta pedidos antigos por número de requisição.</li>
+<li><code>normalize.ts</code>: <code>shoulder-center-width-v1</code>, <strong>cópia fiel</strong> de <code>ml/.../normalize.py</code> — 150 números por quadro.</li>
+<li><code>contract.ts</code>: <code>MODEL_VERSION</code> e validação do <code>model.json</code>; recusa modelos incompatíveis com <code>UnsupportedModelError</code>.</li>
+<li><code>SignClassifier.ts</code>: <code>OnnxSignClassifier</code> (ONNX Runtime Web, backend WASM, 1 thread) carregado só ao ligar a câmera.</li>
+<li><code>SignRecognizer.ts</code>: reamostra a 15 fps, mantém a janela, classifica a cada <code>strideFrames</code> (pula se a anterior ainda roda) e traduz eventos do decodificador para a máquina de estados.</li>
+<li><code>decoder.ts</code>: <strong>cópia fiel</strong> de <code>ml/.../decoder.py</code> (média, líder, limiar, <code>minConsecutive</code>, rejeição).</li>
+<li><code>useSignRecognition.ts</code>: cria um <code>SignRecognizer</code> novo a cada vez que a câmera liga.</li>
+<li><code>parity.test.ts</code> + <code>fixtures/parity-&lt;versão&gt;.json</code>: refaz em TS o que o Python calculou e compara.</li>
+</ul>
+</div>
+</details>
+<details class="module" id="websrcrecording-gravação-de-sequências-fase-3">
+<summary>web/src/recording — Gravação de sequências (fase 3)</summary>
+<div class="body">
+<p><code>script.ts</code> sorteia, por semente, o roteiro do <a href="../gravacao/protocolo.md">protocolo</a>: sequências de 3 a 5 dos 20 sinais, com e sem pausa, gestos fora do vocabulário e repouso. <code>Recorder.ts</code> guarda só pontos (formato <code>traduzlibra-gravacao</code> v1: sessão, consentimento, tomadas com quadros <code>t/w/h/hands/handedness/pose</code>, 4 casas decimais). <code>download.ts</code> é a única saída: download pelo navegador.</p>
+</div>
+</details>
+<details class="module" id="websrcui-e-app-telas">
+<summary>web/src/ui e App — Telas</summary>
+<div class="body">
+<p><code>App.tsx</code> recebe as dependências por props (injetadas em <code>main.tsx</code>) e escolhe a tela por hash (<code>useHashView</code>): conversa (<code>#</code>), <code>#sobre</code>, <code>#gravar</code> (fora da navegação). A conversa tem duas guias (padrão de abas WAI-ARIA, ativação manual): <code>SignerPanel</code> (câmera; desmontado ao sair, o que desliga a câmera) e <code>TextToSign</code> (avatar; baixado só na primeira abertura e mantido montado). <code>RecordingPanel</code> só liga a câmera depois do termo de consentimento. <code>About</code> é a tela de privacidade; <code>icons.tsx</code> reúne os SVGs.</p>
+</div>
+</details>
+<details class="module" id="web-build-csp-e-spikes">
+<summary>web — build, CSP e spikes</summary>
+<div class="body">
+<p><code>vite.config.ts</code>: <code>base: '/TraduzLibra/'</code>, plugin que injeta a CSP de <code>csp.ts</code> como <code>&lt;meta&gt;</code> <strong>só no build</strong>, e entrada extra <code>spikes/mediapipe.html</code> (publicada para medir no celular). <code>csp.ts</code> lista cada domínio liberado com o motivo; domínio novo precisa entrar ali e no ADR-0011. Testes com Vitest + jsdom; lint com oxlint <code>--deny-warnings</code>; Node ≥ 26.</p>
+</div>
+</details>
+<details class="module" id="mlsrctraduzlibra_ml-treino-e-avaliação">
+<summary>ml/src/traduzlibra_ml — Treino e avaliação</summary>
+<div class="body">
+<table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>minds.py</code></td>
+<td>Manifesto, inventário e download da MINDS-Libras (Zenodo, MD5, retomada)</td>
+</tr>
+<tr>
+<td><code>landmarks.py</code></td>
+<td>Extrai mãos + pose dos vídeos a 15 fps com os mesmos <code>.task</code> do app; grava só pontos crus</td>
+</tr>
+<tr>
+<td><code>normalize.py</code></td>
+<td><code>shoulder-center-width-v1</code> — referência da versão TS</td>
+</tr>
+<tr>
+<td><code>dataset.py</code></td>
+<td>Carrega os pontos já normalizados, um exemplo por vídeo</td>
+</tr>
+<tr>
+<td><code>evaluate.py</code></td>
+<td>Avaliação deixando uma pessoa de fora (12 rodadas, <a href="../adr/0010-avaliacao-por-pessoa-nao-vista.md">ADR-0010</a>)</td>
+</tr>
+<tr>
+<td><code>baseline.py</code></td>
+<td>Linha de base: resumo do vídeo + regressão logística</td>
+</tr>
+<tr>
+<td><code>temporal.py</code></td>
+<td>Modelo Conv1d + GRU com classe "nenhum sinal", janela de 20 quadros, calibração do limiar</td>
+</tr>
+<tr>
+<td><code>decoder.py</code></td>
+<td>Decodificador temporal — referência da versão TS</td>
+</tr>
+<tr>
+<td><code>fluidez.py</code></td>
+<td>Mede atraso e sequências emendadas por tamanho de janela</td>
+</tr>
+<tr>
+<td><code>export.py</code></td>
+<td>Gera <code>model.onnx</code>, <code>model.json</code> e a fixture de paridade do <code>web/</code></td>
+</tr>
+<tr>
+<td><code>gravacoes.py</code></td>
+<td>Lê arquivos do modo <code>#gravar</code> e mede o modelo publicado em sequências (#52)</td>
+</tr>
+<tr>
+<td><code>assets.py</code>, <code>paths.py</code>, <code>doctor.py</code></td>
+<td><code>.task</code> do MediaPipe, caminhos de <code>ml/data</code>, diagnóstico do ambiente</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<h2 id="data-flow">Data Flow</h2>
+<h3 id="reconhecimento-de-sinais-libras-português">Reconhecimento de sinais (Libras → português)</h3>
+<pre class="mermaid">
+sequenceDiagram
+  participant U as SignerPanel
+  participant C as useCamera
+  participant H as useHandTracking
+  participant T as MediaPipeHandTracker
+  participant R as SignRecognizer
+  participant O as OnnxSignClassifier
+  participant D as SignDecoder
+  participant M as recognitionMachine
+  U-&gt;&gt;C: start()
+  C-&gt;&gt;M: camera/start, camera/started
+  U-&gt;&gt;O: load() (model.json + model.onnx)
+  loop cada quadro de vídeo
+    H-&gt;&gt;T: detect(video, t)
+    T--&gt;&gt;H: HandFrame (mãos + pose)
+    H-&gt;&gt;M: hands/found | hands/lost
+    H-&gt;&gt;R: push(frame, t, w, h)
+    R-&gt;&gt;R: reamostra 15 fps, normaliza (150), janela de 20
+    alt a cada 3 quadros
+      R-&gt;&gt;O: classify(janela)
+      O--&gt;&gt;R: probabilidades
+      R-&gt;&gt;D: step(probs)
+      D--&gt;&gt;R: candidate | recognized | rejected
+      R-&gt;&gt;M: sign/candidate | sign/recognized | sign/rejected | sign/none
+    end
+  end
+  M--&gt;&gt;U: status, candidato, sinais reconhecidos
+</pre>
+<h3 id="português-libras">Português → Libras</h3>
+<p><code>TextToSign</code> → <code>avatar.translate(frase)</code> → fila do <code>QueuedSignAvatar</code> → <code>VLibrasAvatar.signOne</code> (clique sintético no elemento da frase) → widget envia o texto a <code>traducao2.vlibras.gov.br</code> → player Unity sinaliza e avisa por <code>postMessage</code> (<code>on_playing_state_change</code>) → a promessa resolve → próxima frase.</p>
+<h3 id="treino-app">Treino → app</h3>
+<p><code>minds baixar</code> → <code>landmarks extrair</code> (pontos crus em <code>ml/data</code>) → <code>temporal treinar</code> (checkpoint <code>.pt</code>) → <code>export --versao X</code> → <code>web/public/models/X/</code> + <code>web/src/recognition/fixtures/parity-X.json</code> → trocar <code>MODEL_VERSION</code> em <code>contract.ts</code> → <code>parity.test.ts</code> confere TS = Python.</p>
+<h3 id="gravação-fase-3">Gravação (fase 3)</h3>
+<p><code>#gravar</code> → termo de consentimento → roteiro sorteado por semente → <code>Recorder</code> guarda quadros por tomada → download do JSON → <code>ml/data/gravacoes/</code> → <code>gravacoes medir</code> roda o modelo publicado e escreve o relatório.</p>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li><strong>Interface + implementação real + Fake</strong> para toda integração externa (avatar, fala, mãos, classificador). <code>main.tsx</code> injeta as reais; testes injetam as falsas, sem rede, câmera ou microfone.</li>
+<li><strong>Carregamento sob demanda:</strong> MediaPipe, ONNX Runtime e o modelo só baixam quando a câmera liga; o avatar, quando a guia de português abre. <code>load()</code> é idempotente e permite nova tentativa após erro.</li>
+<li><strong>Estados explícitos e visíveis</strong>, nunca só pela cor (ADR-0012). Lógica de estado em redutores puros.</li>
+<li><strong>Python é a referência, TypeScript copia</strong> (normalização, decodificador, reamostragem), com testes de paridade gerados pelo <code>export</code>.</li>
+<li><strong>Comentários e identificadores em português</strong>; cada arquivo abre com um comentário dizendo o papel e o ADR/issue.</li>
+<li><strong>Decisões em ADRs</strong> (<code>docs/adr/</code>); uma decisão aceita não é editada, é substituída por outra.</li>
+<li>Testes ao lado do código (<code>*.test.ts(x)</code>) no <code>web/</code>; <code>ml/tests/</code> no Python. CLIs do <code>ml/</code> em <code>python -m traduzlibra_ml.&lt;módulo&gt; &lt;subcomando&gt;</code> com nomes em português (<code>baixar</code>, <code>extrair</code>, <code>treinar</code>, <code>medir</code>).</li>
+</ul>
+<h2 id="gotchas">Gotchas</h2>
+<ol>
+<li><strong>Paridade treino/app:</strong> mudar <code>normalize.py</code>, <code>decoder.py</code> ou a reamostragem exige mudar o TS e regenerar a fixture pelo <code>export</code>. Mudar a versão do MediaPipe exige mudar <code>pyproject.toml</code>, <code>package.json</code> e <code>assets.ts</code> juntos.</li>
+<li><strong>VLibras não tem API pública:</strong> o envio depende do clique sintético e da flag interna <code>__vlibrasSyntheticClick</code>; o CSS do rodapé no celular depende de <code>#vlibras-app.top-1/2</code>. Se o widget mudar, quebra em silêncio.</li>
+<li><strong>CSP só no build:</strong> <code>npm run dev</code> roda sem CSP. Teste mudanças de rede com <code>npm run build &amp;&amp; npm run preview</code>.</li>
+<li><strong>ONNX Runtime sem threads:</strong> o GitHub Pages não tem isolamento de origem, então <code>numThreads = 1</code>.</li>
+<li><strong><code>timestampMs</code> precisa crescer</strong> a cada <code>detect</code> do MediaPipe em modo VIDEO.</li>
+<li><strong>Trocar de modelo</strong> é trocar <code>MODEL_VERSION</code> e a pasta em <code>public/models</code>; o app recusa <code>model.json</code> com esquema, normalização ou pontos diferentes.</li>
+<li><strong><code>ml/data/</code> fica fora do git</strong> (64,8 GB de vídeos); o treino não roda no CI.</li>
+<li><strong>Windows + uv:</strong> se <code>uv sync</code> falhar com "Missing expected target directory", crie o venv apontando para o Python do uv (ver <code>ml/README.md</code>).</li>
+</ol>
+<h2 id="navigation-guide">Navigation Guide</h2>
+<table>
+<thead>
+<tr>
+<th>Para…</th>
+<th>Comece em</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender uma decisão</td>
+<td><code>docs/adr/README.md</code></td>
+</tr>
+<tr>
+<td>Mudar a tela de conversa</td>
+<td><code>web/src/App.tsx</code>, <code>web/src/ui/</code></td>
+</tr>
+<tr>
+<td>Mexer no avatar</td>
+<td><code>web/src/avatar/vlibras/VLibrasAvatar.ts</code></td>
+</tr>
+<tr>
+<td>Mudar o reconhecimento em tempo real</td>
+<td><code>web/src/recognition/SignRecognizer.ts</code>, <code>decoder.ts</code></td>
+</tr>
+<tr>
+<td>Publicar um modelo novo</td>
+<td><code>ml/src/traduzlibra_ml/export.py</code>, depois <code>web/src/recognition/contract.ts</code></td>
+</tr>
+<tr>
+<td>Liberar um domínio de rede</td>
+<td><code>web/csp.ts</code> + ADR-0011</td>
+</tr>
+<tr>
+<td>Treinar ou avaliar</td>
+<td><code>ml/README.md</code>, <code>ml/src/traduzlibra_ml/temporal.py</code></td>
+</tr>
+<tr>
+<td>Medir gravações da fase 3</td>
+<td><code>ml/src/traduzlibra_ml/gravacoes.py</code>, <code>docs/gravacao/protocolo.md</code></td>
+</tr>
+<tr>
+<td>Rodar localmente</td>
+<td><code>README.md</code> › Rodar localmente; <code>.claude/launch.json</code></td>
+</tr>
+</tbody>
+</table>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  function currentIsDark(){
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function setupPanZoom(wrap, el){
+    var svg = el.querySelector('svg');
+    if (!svg) return;
+    svg.style.maxWidth = 'none';
+    svg.style.flex = 'none';
+    svg.style.userSelect = 'none';
+
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    var natW = (vb && vb.width) || svg.getBoundingClientRect().width || 800;
+    var natH = (vb && vb.height) || svg.getBoundingClientRect().height || 400;
+
+    var padding = 24;
+    var cw = wrap.clientWidth - padding;
+    var ch = wrap.clientHeight - padding;
+    var fitScale = Math.min(cw / natW, ch / natH, 1);
+    if (!isFinite(fitScale) || fitScale <= 0) fitScale = 1;
+
+    var scale = fitScale;
+    var panX = (wrap.clientWidth - natW * scale) / 2;
+    var panY = (wrap.clientHeight - natH * scale) / 2;
+    // Teto relativo ao tamanho natural (não só ao "ajustar à tela"): diagramas largos, como o
+    // System Overview, têm fitScale pequeno e ficariam ilegíveis com fitScale * 8.
+    var minScale = fitScale * 0.4, maxScale = Math.max(fitScale * 8, 4);
+
+    // Zoom via width/height (não via transform: scale) para o navegador redesenhar o vetor:
+    // rótulos de flowchart são HTML em <foreignObject> e borram quando ampliados por scale().
+    function apply(){
+      svg.setAttribute('width', natW * scale);
+      svg.setAttribute('height', natH * scale);
+      svg.style.width = natW * scale + 'px';
+      svg.style.height = natH * scale + 'px';
+      svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px)';
+    }
+    apply();
+
+    var isPanning = false, startX = 0, startY = 0, panStartX = 0, panStartY = 0;
+    el.addEventListener('mousedown', function(e){
+      isPanning = true; startX = e.clientX; startY = e.clientY;
+      panStartX = panX; panStartY = panY;
+      svg.style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function(e){
+      if (!isPanning) return;
+      panX = panStartX + (e.clientX - startX);
+      panY = panStartY + (e.clientY - startY);
+      apply();
+    });
+    window.addEventListener('mouseup', function(){
+      isPanning = false;
+      svg.style.cursor = 'grab';
+    });
+
+    wrap.addEventListener('wheel', function(e){
+      e.preventDefault();
+      var rect = wrap.getBoundingClientRect();
+      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      var prevScale = scale;
+      var factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      scale = Math.min(maxScale, Math.max(minScale, scale * factor));
+      panX = mx - (mx - panX) * (scale / prevScale);
+      panY = my - (my - panY) * (scale / prevScale);
+      apply();
+    }, { passive:false });
+
+    var controls = document.createElement('div');
+    controls.className = 'mermaid-zoom-controls';
+    controls.innerHTML =
+      '<button type="button" data-act="in" title="Aumentar zoom">+</button>' +
+      '<button type="button" data-act="out" title="Diminuir zoom">−</button>' +
+      '<button type="button" data-act="reset" title="Ajustar à tela">⤢</button>';
+    controls.addEventListener('click', function(e){
+      var act = e.target.getAttribute('data-act');
+      if (!act) return;
+      if (act === 'reset') {
+        scale = fitScale;
+        panX = (wrap.clientWidth - natW * scale) / 2;
+        panY = (wrap.clientHeight - natH * scale) / 2;
+        apply();
+        return;
+      }
+      var cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
+      var prevScale = scale;
+      scale = act === 'in'
+        ? Math.min(maxScale, scale * 1.25)
+        : Math.max(minScale, scale / 1.25);
+      panX = cx - (cx - panX) * (scale / prevScale);
+      panY = cy - (cy - panY) * (scale / prevScale);
+      apply();
+    });
+    wrap.appendChild(controls);
+
+    var hint = document.createElement('div');
+    hint.className = 'mermaid-hint';
+    hint.textContent = 'Arraste para mover · Scroll para zoom';
+    wrap.appendChild(hint);
+  }
+
+  function initMermaid(){
+    mermaid.initialize({ startOnLoad:false, theme: currentIsDark() ? 'dark' : 'default', securityLevel:'loose' });
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    mermaid.run({ querySelector: '.mermaid' }).then(function(){
+      nodes.forEach(function(el){
+        if (el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('mermaid-wrap')) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'mermaid-wrap';
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+        setupPanZoom(wrap, el);
+      });
+    });
+  }
+  document.addEventListener('DOMContentLoaded', initMermaid);
+
+  // Link do sumário (ou #hash na URL) para um módulo recolhido: abre o <details> antes de rolar.
+  function openModuleFromHash(){
+    if (!location.hash) return;
+    var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var details = target && target.closest('details');
+    if (details && !details.open) {
+      details.open = true;
+      target.scrollIntoView();
+    }
+  }
+  window.addEventListener('hashchange', openModuleFromHash);
+  document.addEventListener('DOMContentLoaded', openModuleFromHash);
+
+  document.getElementById('themeToggle').addEventListener('click', function(){
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme');
+    var next;
+    if (!current) next = currentIsDark() ? 'light' : 'dark';
+    else if (current === 'dark') next = 'light';
+    else next = 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('cartographer-theme', next); } catch(e) {}
+    location.reload();
+  });
+  try {
+    var saved = localStorage.getItem('cartographer-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch(e) {}
+</script>
+</body>
+</html>

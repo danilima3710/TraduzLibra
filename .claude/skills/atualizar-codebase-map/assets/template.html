@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  :root{
+    --bg:#f7f7f8; --bg-elev:#ffffff; --text:#1b1d21; --text-dim:#565c66;
+    --border:#e2e4e8; --accent:#2f6fed; --accent-soft:#eaf0ff;
+    --code-bg:#f1f2f5; --code-text:#3b3f46; --pill-bg:#eef1f6;
+    --shadow: 0 1px 3px rgba(20,20,30,.06), 0 1px 2px rgba(20,20,30,.08);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#14161a; --bg-elev:#1c1f25; --text:#e7e9ee; --text-dim:#9aa3b2;
+      --border:#2b2f37; --accent:#6f9bff; --accent-soft:#1c2540;
+      --code-bg:#11141a; --code-text:#c6cbd6; --pill-bg:#232833;
+      --shadow: 0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14161a; --bg-elev:#1c1f25; --text:#e7e9ee; --text-dim:#9aa3b2;
+    --border:#2b2f37; --accent:#6f9bff; --accent-soft:#1c2540;
+    --code-bg:#11141a; --code-text:#c6cbd6; --pill-bg:#232833;
+    --shadow: 0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.6;
+  }
+  a{color:var(--accent); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  code, pre{
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  code{
+    background:var(--code-bg); color:var(--code-text);
+    padding:.12em .4em; border-radius:5px; font-size:.88em;
+  }
+  pre{
+    background:var(--code-bg); color:var(--code-text);
+    padding:14px 16px; border-radius:10px; overflow-x:auto;
+    border:1px solid var(--border); font-size:.85em;
+  }
+  pre code{ background:none; padding:0; border-radius:0; font-size:1em; }
+  pre.mermaid{ background:var(--bg-elev); text-align:center; }
+
+  .mermaid-wrap{
+    position:relative; overflow:hidden; border:1px solid var(--border);
+    border-radius:10px; background:var(--bg-elev); height:min(70vh, 620px);
+    margin:16px 0;
+  }
+  .mermaid-wrap pre.mermaid{
+    border:none; margin:0; height:100%; padding:0; border-radius:0;
+    display:flex; align-items:flex-start; justify-content:flex-start;
+  }
+  .mermaid-wrap svg{ cursor:grab; touch-action:none; }
+  .mermaid-zoom-controls{
+    position:absolute; top:10px; right:10px; z-index:5;
+    display:flex; gap:6px;
+  }
+  .mermaid-zoom-controls button{
+    width:28px; height:28px; border-radius:6px; border:1px solid var(--border);
+    background:var(--bg-elev); color:var(--text); cursor:pointer;
+    font-size:1rem; line-height:1; box-shadow:var(--shadow);
+  }
+  .mermaid-zoom-controls button:hover{ background:var(--pill-bg); }
+  .mermaid-hint{
+    position:absolute; bottom:8px; left:10px; z-index:5;
+    font-size:.72rem; color:var(--text-dim); background:var(--bg-elev);
+    border:1px solid var(--border); border-radius:6px; padding:2px 8px;
+    pointer-events:none;
+  }
+
+  .layout{ display:flex; min-height:100vh; }
+  .toc{
+    width:290px; flex:0 0 290px; position:sticky; top:0; align-self:flex-start;
+    height:100vh; overflow-y:auto; border-right:1px solid var(--border);
+    background:var(--bg-elev); padding:20px 18px 40px;
+  }
+  .toc h2{ font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--text-dim); margin:22px 0 8px; }
+  .toc h2:first-child{ margin-top:0; }
+  .toc a{ display:block; color:var(--text); font-size:.86rem; padding:5px 8px;
+    border-radius:6px; margin-bottom:1px; }
+  .toc a:hover{ background:var(--pill-bg); text-decoration:none; }
+  .toc a.sub{ padding-left:20px; font-size:.8rem; color:var(--text-dim); }
+  .toc-brand{ font-weight:700; font-size:.95rem; margin-bottom:2px; }
+  .toc-brand small{ display:block; font-weight:400; color:var(--text-dim); font-size:.72rem; margin-top:2px;}
+
+  main{ flex:1 1 auto; min-width:0; padding:40px clamp(20px,5vw,64px) 100px; max-width:980px; }
+
+  .top-meta{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 28px; }
+  .pill{ background:var(--pill-bg); border:1px solid var(--border); border-radius:999px;
+    padding:4px 12px; font-size:.78rem; color:var(--text-dim); }
+
+  h1{ font-size:1.9rem; margin:0 0 6px; }
+  .subtitle{ color:var(--text-dim); font-size:.95rem; margin:0 0 4px; }
+  h2{ font-size:1.35rem; margin:44px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--border); scroll-margin-top:20px; }
+  h3{ font-size:1.08rem; margin:30px 0 10px; scroll-margin-top:20px; }
+  h4{ font-size:.95rem; margin:20px 0 8px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.03em; font-size:.75rem;}
+  p{ margin:10px 0; }
+  ul, ol{ padding-left:1.35em; margin:10px 0; }
+  li{ margin:5px 0; }
+  li > ul, li > ol{ margin:6px 0; }
+
+  table{ border-collapse:collapse; width:100%; margin:14px 0; font-size:.86rem; }
+  th, td{ border:1px solid var(--border); padding:7px 10px; text-align:left; vertical-align:top; }
+  th{ background:var(--pill-bg); }
+
+  .callout{
+    background:var(--accent-soft); border:1px solid var(--border);
+    border-left:4px solid var(--accent); border-radius:8px;
+    padding:12px 16px; margin:16px 0; font-size:.92rem;
+  }
+
+  details.module{
+    background:var(--bg-elev); border:1px solid var(--border); border-radius:10px;
+    margin:14px 0; padding:2px 18px; box-shadow:var(--shadow);
+  }
+  details.module summary{
+    cursor:pointer; padding:14px 0; font-weight:600; font-size:1.02rem;
+    list-style:none; display:flex; align-items:center; gap:8px;
+  }
+  details.module summary::-webkit-details-marker{ display:none; }
+  details.module summary::before{
+    content:"▸"; display:inline-block; color:var(--accent);
+    transition:transform .15s ease;
+  }
+  details.module[open] summary::before{ transform:rotate(90deg); }
+  details.module .body{ padding-bottom:18px; }
+
+  .gotcha-list li::marker{ font-weight:700; color:var(--accent); }
+  .gotcha-list li{ margin-bottom:12px; }
+
+  .files-key{ background:var(--pill-bg); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:.86rem; }
+  .files-key li{ margin:4px 0; }
+
+  .theme-toggle{
+    position:fixed; top:16px; right:20px; z-index:20;
+    background:var(--bg-elev); border:1px solid var(--border); border-radius:999px;
+    padding:6px 14px; font-size:.8rem; color:var(--text); cursor:pointer; box-shadow:var(--shadow);
+  }
+  hr{ border:none; border-top:1px solid var(--border); margin:32px 0; }
+
+  @media (max-width: 860px){
+    .layout{ flex-direction:column; }
+    .toc{ position:relative; height:auto; width:100%; flex:none; max-height:280px; }
+    main{ padding:28px 18px 80px; }
+    .theme-toggle{ position:static; margin-bottom:16px; display:inline-block; }
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" type="button">🌓 Alternar tema</button>
+
+<div class="layout">
+  <nav class="toc" aria-label="Sumário">
+{{TOC}}
+  </nav>
+
+  <main>
+{{CONTENT}}
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  function currentIsDark(){
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function setupPanZoom(wrap, el){
+    var svg = el.querySelector('svg');
+    if (!svg) return;
+    svg.style.maxWidth = 'none';
+    svg.style.flex = 'none';
+    svg.style.userSelect = 'none';
+
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    var natW = (vb && vb.width) || svg.getBoundingClientRect().width || 800;
+    var natH = (vb && vb.height) || svg.getBoundingClientRect().height || 400;
+
+    var padding = 24;
+    var cw = wrap.clientWidth - padding;
+    var ch = wrap.clientHeight - padding;
+    var fitScale = Math.min(cw / natW, ch / natH, 1);
+    if (!isFinite(fitScale) || fitScale <= 0) fitScale = 1;
+
+    var scale = fitScale;
+    var panX = (wrap.clientWidth - natW * scale) / 2;
+    var panY = (wrap.clientHeight - natH * scale) / 2;
+    // Teto relativo ao tamanho natural (não só ao "ajustar à tela"): diagramas largos, como o
+    // System Overview, têm fitScale pequeno e ficariam ilegíveis com fitScale * 8.
+    var minScale = fitScale * 0.4, maxScale = Math.max(fitScale * 8, 4);
+
+    // Zoom via width/height (não via transform: scale) para o navegador redesenhar o vetor:
+    // rótulos de flowchart são HTML em <foreignObject> e borram quando ampliados por scale().
+    function apply(){
+      svg.setAttribute('width', natW * scale);
+      svg.setAttribute('height', natH * scale);
+      svg.style.width = natW * scale + 'px';
+      svg.style.height = natH * scale + 'px';
+      svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px)';
+    }
+    apply();
+
+    var isPanning = false, startX = 0, startY = 0, panStartX = 0, panStartY = 0;
+    el.addEventListener('mousedown', function(e){
+      isPanning = true; startX = e.clientX; startY = e.clientY;
+      panStartX = panX; panStartY = panY;
+      svg.style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function(e){
+      if (!isPanning) return;
+      panX = panStartX + (e.clientX - startX);
+      panY = panStartY + (e.clientY - startY);
+      apply();
+    });
+    window.addEventListener('mouseup', function(){
+      isPanning = false;
+      svg.style.cursor = 'grab';
+    });
+
+    wrap.addEventListener('wheel', function(e){
+      e.preventDefault();
+      var rect = wrap.getBoundingClientRect();
+      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      var prevScale = scale;
+      var factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      scale = Math.min(maxScale, Math.max(minScale, scale * factor));
+      panX = mx - (mx - panX) * (scale / prevScale);
+      panY = my - (my - panY) * (scale / prevScale);
+      apply();
+    }, { passive:false });
+
+    var controls = document.createElement('div');
+    controls.className = 'mermaid-zoom-controls';
+    controls.innerHTML =
+      '<button type="button" data-act="in" title="Aumentar zoom">+</button>' +
+      '<button type="button" data-act="out" title="Diminuir zoom">−</button>' +
+      '<button type="button" data-act="reset" title="Ajustar à tela">⤢</button>';
+    controls.addEventListener('click', function(e){
+      var act = e.target.getAttribute('data-act');
+      if (!act) return;
+      if (act === 'reset') {
+        scale = fitScale;
+        panX = (wrap.clientWidth - natW * scale) / 2;
+        panY = (wrap.clientHeight - natH * scale) / 2;
+        apply();
+        return;
+      }
+      var cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
+      var prevScale = scale;
+      scale = act === 'in'
+        ? Math.min(maxScale, scale * 1.25)
+        : Math.max(minScale, scale / 1.25);
+      panX = cx - (cx - panX) * (scale / prevScale);
+      panY = cy - (cy - panY) * (scale / prevScale);
+      apply();
+    });
+    wrap.appendChild(controls);
+
+    var hint = document.createElement('div');
+    hint.className = 'mermaid-hint';
+    hint.textContent = 'Arraste para mover · Scroll para zoom';
+    wrap.appendChild(hint);
+  }
+
+  function initMermaid(){
+    mermaid.initialize({ startOnLoad:false, theme: currentIsDark() ? 'dark' : 'default', securityLevel:'loose' });
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    mermaid.run({ querySelector: '.mermaid' }).then(function(){
+      nodes.forEach(function(el){
+        if (el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('mermaid-wrap')) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'mermaid-wrap';
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+        setupPanZoom(wrap, el);
+      });
+    });
+  }
+  document.addEventListener('DOMContentLoaded', initMermaid);
+
+  // Link do sumário (ou #hash na URL) para um módulo recolhido: abre o <details> antes de rolar.
+  function openModuleFromHash(){
+    if (!location.hash) return;
+    var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var details = target && target.closest('details');
+    if (details && !details.open) {
+      details.open = true;
+      target.scrollIntoView();
+    }
+  }
+  window.addEventListener('hashchange', openModuleFromHash);
+  document.addEventListener('DOMContentLoaded', openModuleFromHash);
+
+  document.getElementById('themeToggle').addEventListener('click', function(){
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme');
+    var next;
+    if (!current) next = currentIsDark() ? 'light' : 'dark';
+    else if (current === 'dark') next = 'light';
+    else next = 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('cartographer-theme', next); } catch(e) {}
+    location.reload();
+  });
+  try {
+    var saved = localStorage.getItem('cartographer-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch(e) {}
+</script>
+</body>
+</html>
