@@ -22,6 +22,7 @@ Cada ADR registra uma decisão: contexto, o que foi decidido, alternativas desca
 | [0011](0011-privacidade-no-aparelho.md) | Vídeo só no aparelho, garantido por arquitetura e CSP | R7 | Aceito |
 | [0012](0012-interface-por-icones-e-estados.md) | Interface por ícones e uma máquina de estados visível | R5, R6 | Aceito (#8) |
 | [0013](0013-escalar-o-vocabulario.md) | Escalar o vocabulário em etapas: classificador maior, parâmetros da Libras com busca por vetores, frases | R3, R4, R5, R10, R11 | Proposto |
+| [0014](0014-frase-natural-com-modelo-de-linguagem.md) | Frase natural por backend Spring Boot com modelo de linguagem, sinais crus sempre visíveis | R8, R7 | Proposto |
 
 ## Visão geral
 
@@ -61,7 +62,7 @@ O vídeo nunca sai do aparelho. Só texto (para o VLibras) e, conforme o navegad
 
 ## Decisões em aberto (viram ADRs quando chegar a hora)
 
-- **P1 — backend Spring Boot e modelo de linguagem (R8):** qual provedor, como limitar custo e abuso da demonstração pública, e como mostrar os sinais crus ao lado da frase.
-- **P1 — voz sintetizada (R9):** `speechSynthesis` do navegador ou serviço externo.
+- **P1 — frase natural (R8):** proposta no [ADR-0014](0014-frase-natural-com-modelo-de-linguagem.md), aguardando revisão.
+- **P1 — voz sintetizada (R9):** resolvida com `speechSynthesis` do navegador, sem serviço externo ([#62](https://github.com/danilima3710/TraduzLibra/issues/62)); não precisou de ADR.
 - **P2 — expressão facial (R11):** inclusão dos pontos do rosto no modelo.
 - **P2 — uso offline (R12):** PWA com cache do modelo e do MediaPipe; o VLibras continua exigindo internet.
