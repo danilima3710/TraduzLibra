@@ -85,6 +85,23 @@ São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fl
 
 Fluidez: janela de 1,33 s sem média emite o sinal ~0,5 s mais cedo e acerta 72% das sequências emendadas sem baixar as mãos, contra 55% com a janela de 2 s, com 2,9% de palavra errada. Detalhes em [`reports/fluidez.md`](reports/fluidez.md). **Por isso o modelo do app, desde a versão 2026.12.1 (#48), usa janela de 20 quadros (1,33 s) e decodificador sem média** (padrão de `temporal.py` e `decoder.py`; o relatório do modelo temporal usou `--janela 30` e média de 3 janelas).
 
+## Gravações próprias (fase 3)
+
+O modo de gravação do app (`#gravar`, #51) baixa um `.json` por sessão, só com pontos do corpo. Guarde em `data/gravacoes/<código>/`, que fica fora do git, seguindo o [protocolo](../docs/gravacao/protocolo.md) e o [termo](../docs/gravacao/termo-de-consentimento.md).
+
+```bash
+uv run python -m traduzlibra_ml.gravacoes medir --saida reports/gravacoes.md     # modelo publicado no app
+uv run python -m traduzlibra_ml.gravacoes simular --pessoa 5 --saida data/gravacoes/SIM05/sim.json   # só para testar
+```
+
+A medição roda o mesmo `model.onnx` e o mesmo `model.json` do app sobre cada tomada e mede:
+- **sinais na ordem** (meta ≥ 70%);
+- **sequência exata** e **palavras erradas**;
+- **atraso** após o fim do sinal (meta < 1,5 s), achado pela altura do pulso;
+- sinais emitidos sem querer nos trechos **fora do vocabulário** e de **repouso**.
+
+A simulação junta vídeos da MINDS-Libras de uma pessoa que está no treino, então o número dela não vale como medição.
+
 ## Medições do ambiente de desenvolvimento
 
 PC Windows, 6 núcleos, só CPU (`doctor`, 2026-12-09):
