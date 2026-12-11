@@ -1,7 +1,9 @@
 package traduzlibra.backend;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -71,5 +73,16 @@ class FraseControllerTest {
 		pedir("""
 				{"modelVersion": "../../etc", "sinais": ["BANCO"]}""").andExpect(status().isBadRequest());
 		pedir("não é json").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void corsSoParaOSiteDoApp() throws Exception {
+		mvc.perform(options("/api/frase").header("Origin", "https://danilima3710.github.io")
+				.header("Access-Control-Request-Method", "POST"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Access-Control-Allow-Origin", "https://danilima3710.github.io"));
+		mvc.perform(options("/api/frase").header("Origin", "https://outro-site.example")
+				.header("Access-Control-Request-Method", "POST"))
+				.andExpect(status().isForbidden());
 	}
 }
