@@ -83,6 +83,8 @@ class TrainConfig:
     label_smoothing: float = 0.05
     mirror_p: float = 0.3
     hand_drop_p: float = 0.3
+    #: Janelas por vídeo tiradas de dois sinais emendados sem baixar as mãos (#53); 0 desliga.
+    seam_windows: int = 0
 
 
 # --- Modelo -------------------------------------------------------------------------------------------
@@ -125,6 +127,7 @@ class Padded:
     x: np.ndarray  # (WINDOW + T + WINDOW, 150)
     span: tuple[int, int]  # trecho ativo, já no índice com o repouso
     label: int  # 1..20
+    signer: int = 0
 
 
 def pad_rest(sample: Sample, rng: np.random.Generator | None = None) -> Padded:
@@ -136,7 +139,8 @@ def pad_rest(sample: Sample, rng: np.random.Generator | None = None) -> Padded:
         for block in (before, after):
             mask = np.repeat(block[:, -3:], [_H, _H, FEATURES - 3 - 2 * _H], axis=1) > 0
             block[:, :-3] += rng.normal(0, 0.01, block[:, :-3].shape).astype(np.float32) * mask
-    return Padded(np.concatenate([before, x, after]), (start + WINDOW, end + WINDOW), sample.label + 1)
+    span = (start + WINDOW, end + WINDOW)
+    return Padded(np.concatenate([before, x, after]), span, sample.label + 1, sample.signer)
 
 
 def window_label(p: Padded, start: int, length: int | None = None) -> int | None:
@@ -211,6 +215,49 @@ def stretched_window(p: Padded, rng: np.random.Generator) -> tuple[np.ndarray, i
     return p.x[idx], label
 
 
+def bridge(a: np.ndarray, b: np.ndarray, frames: int) -> np.ndarray:
+    """``frames`` quadros indo de ``a`` a ``b`` em linha reta (a presença das mãos vem do mais próximo)."""
+    t = (np.arange(1, frames + 1) / (frames + 1))[:, None].astype(np.float32)
+    out = (1 - t) * a + t * b
+    out[:, -3:] = np.where(t < 0.5, a[-3:], b[-3:])
+    return out
+
+
+def _cover(span: tuple[int, int], start: int, length: int) -> float:
+    a, b = span
+    return max(0, min(b, start + length) - max(a, start)) / max(1, min(b - a, length))
+
+
+def seam_window(p: Padded, q: Padded, rng: np.random.Generator) -> tuple[np.ndarray, int] | None:
+    """Uma janela perto da emenda de ``p`` com ``q`` (outro sinal), sem baixar as mãos entre eles.
+
+    Corta até 25% do fim de ``p`` e do começo de ``q`` e liga os dois com 0 a 4 quadros em linha reta.
+    O rótulo é o sinal que cobre ≥ ``POSITIVE_COVER`` da janela, se o outro cobrir ≤ ``NONE_COVER``;
+    no meio-termo a janela é descartada.
+    """
+    (a0, a1), (b0, b1) = p.span, q.span
+    cut_a = int(rng.uniform(0, 0.25) * (a1 - a0))
+    cut_b = int(rng.uniform(0, 0.25) * (b1 - b0))
+    first, second = p.x[: a1 - cut_a], q.x[b0 + cut_b :]
+    gap = int(rng.integers(0, 5))
+    x = np.concatenate([first, bridge(first[-1], second[0], gap), second])
+    span_a = (a0, len(first))
+    span_b = (len(first) + gap, len(first) + gap + (b1 - b0 - cut_b))
+    lo = max(0, span_a[1] - WINDOW)
+    hi = min(len(x) - WINDOW, span_b[0])
+    if hi < lo:
+        return None
+    start = int(rng.integers(lo, hi + 1))
+    ca, cb = _cover(span_a, start, WINDOW), _cover(span_b, start, WINDOW)
+    if ca >= POSITIVE_COVER and cb <= NONE_COVER:
+        label = p.label
+    elif cb >= POSITIVE_COVER and ca <= NONE_COVER:
+        label = q.label
+    else:
+        return None
+    return x[start : start + WINDOW], label
+
+
 def sample_epoch(
     padded: Sequence[Padded], rng: np.random.Generator, cfg: TrainConfig
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -229,6 +276,22 @@ def sample_epoch(
                 want[kind] -= 1
                 xs.append(augment(w, rng, cfg))
                 ys.append(label)
+    if cfg.seam_windows:
+        by_signer: dict[int, list[Padded]] = {}
+        for p in padded:
+            by_signer.setdefault(p.signer, []).append(p)
+        for p in padded:
+            partners = [q for q in by_signer[p.signer] if q.label != p.label]
+            want = cfg.seam_windows
+            for _ in range(10 * cfg.seam_windows):
+                if not want or not partners:
+                    break
+                q = partners[int(rng.integers(len(partners)))]
+                got = seam_window(p, q, rng)
+                if got is not None:
+                    want -= 1
+                    xs.append(augment(got[0], rng, cfg))
+                    ys.append(got[1])
     return np.stack(xs).astype(np.float32), np.array(ys)
 
 
@@ -280,7 +343,8 @@ def train(
     model = SignNet(cfg)
     epochs = epochs or cfg.epochs
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
-    per_epoch = math.ceil(len(train_samples) * (cfg.positives_per_video + cfg.nones_per_video) / cfg.batch)
+    per_video = cfg.positives_per_video + cfg.nones_per_video + cfg.seam_windows
+    per_epoch = math.ceil(len(train_samples) * per_video / cfg.batch)
     total_steps = epochs * per_epoch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, total_steps=total_steps, pct_start=0.15)
     loss_fn = nn.CrossEntropyLoss(label_smoothing=cfg.label_smoothing)

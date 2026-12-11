@@ -66,18 +66,23 @@ THRESHOLDS = (0.5, 0.6, 0.7, 0.8, 0.85, 0.9)
 APP = (30, 3, 2, 0.85)
 
 
-def model_path(window: int, signer: int) -> Path:
-    return OUT_DIR / f"janela{window}" / f"pessoa{signer:02d}.pt"
+#: Variantes de treino comparadas com a receita do app (#53): nome → janelas de emenda por vídeo.
+VARIANTS_TRAIN = {"": 0, "emendas": 3}
+
+
+def model_path(window: int, signer: int, variant: str = "") -> Path:
+    folder = f"janela{window}" + (f"-{variant}" if variant else "")
+    return OUT_DIR / folder / f"pessoa{signer:02d}.pt"
 
 
 # --- Treino -------------------------------------------------------------------------------------------
 
 
-def train_all(samples: Sequence[Sample], window: int, seed: int = 0) -> None:
+def train_all(samples: Sequence[Sample], window: int, seed: int = 0, variant: str = "") -> None:
     temporal.WINDOW = window
-    cfg = TrainConfig(epochs=EPOCHS)
+    cfg = TrainConfig(epochs=EPOCHS, seam_windows=VARIANTS_TRAIN[variant])
     for signer in sorted({s.signer for s in samples}):
-        target = model_path(window, signer)
+        target = model_path(window, signer, variant)
         if target.exists():
             print(f"  janela {window}, pessoa {signer:02d}: já treinado", flush=True)
             continue
@@ -88,8 +93,8 @@ def train_all(samples: Sequence[Sample], window: int, seed: int = 0) -> None:
         print(f"  janela {window}, pessoa {signer:02d}: {time.perf_counter() - start:.0f} s", flush=True)
 
 
-def load_model(window: int, signer: int) -> SignNet:
-    data = torch.load(model_path(window, signer), map_location="cpu", weights_only=False)
+def load_model(window: int, signer: int, variant: str = "") -> SignNet:
+    data = torch.load(model_path(window, signer, variant), map_location="cpu", weights_only=False)
     model = SignNet(TrainConfig(**data["config"]))
     model.load_state_dict(data["state_dict"])
     model.eval()
@@ -108,12 +113,7 @@ class Clip:
     labels: list[int]
 
 
-def _bridge(a: np.ndarray, b: np.ndarray, frames: int) -> np.ndarray:
-    """``frames`` quadros indo de ``a`` a ``b`` em linha reta (a presença das mãos vem do mais próximo)."""
-    t = (np.arange(1, frames + 1) / (frames + 1))[:, None].astype(np.float32)
-    out = (1 - t) * a + t * b
-    out[:, -3:] = np.where(t < 0.5, a[-3:], b[-3:])
-    return out
+_bridge = temporal.bridge
 
 
 def isolated_clip(sample: Sample, window: int) -> Clip:
@@ -255,13 +255,13 @@ def variant_label(trim: float, gap: int) -> str:
     return text + (", sem baixar as mãos" if trim else "")
 
 
-def probs_for_window(samples: Sequence[Sample], window: int, seed: int = 0):
+def probs_for_window(samples: Sequence[Sample], window: int, seed: int = 0, variant: str = ""):
     """Probabilidades de cada vídeo isolado e de cada sequência montada, com o modelo da rodada."""
     temporal.WINDOW = window
     isolated: list[tuple[np.ndarray, Clip]] = []
     sequences: dict[str, list[tuple[np.ndarray, Clip]]] = {variant_key(*v): [] for v in VARIANTS}
     for signer in sorted({s.signer for s in samples}):
-        model = load_model(window, signer)
+        model = load_model(window, signer, variant)
         test = [s for s in samples if s.signer == signer]
         for s in test:
             clip = isolated_clip(s, window)
@@ -274,11 +274,11 @@ def probs_for_window(samples: Sequence[Sample], window: int, seed: int = 0):
     return isolated, sequences
 
 
-def sweep(samples: Sequence[Sample], windows: Sequence[int]) -> list[Result]:
+def sweep(samples: Sequence[Sample], windows: Sequence[int], variant: str = "") -> list[Result]:
     results = []
     for window in windows:
         start = time.perf_counter()
-        isolated, sequences = probs_for_window(samples, window)
+        isolated, sequences = probs_for_window(samples, window, variant=variant)
         for k, n, t in itertools.product(SMOOTHING, CONSECUTIVE, THRESHOLDS):
             results.append(measure(isolated, sequences, window, DecoderConfig(k, n, t)))
         print(f"  janela {window}: {len(isolated)} vídeos, {time.perf_counter() - start:.0f} s", flush=True)
@@ -365,6 +365,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     me = sub.add_parser("medir", help="varre o decodificador e mede atraso e sequências")
     for p in (tr, me):
         p.add_argument("--janelas", default="20,24,30")
+        p.add_argument(
+            "--variante", default="", choices=sorted(VARIANTS_TRAIN), help="receita de treino (#53)"
+        )
     me.add_argument("--saida", type=Path)
     me.add_argument("--json", type=Path, help="grava todas as configurações (JSON)")
     args = parser.parse_args(list(argv) if argv is not None else None)
@@ -375,9 +378,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     print(f"{len(samples)} vídeos", file=sys.stderr)
     if args.cmd == "treinar":
         for w in windows:
-            train_all(samples, w)
+            train_all(samples, w, variant=args.variante)
         return 0
-    results = sweep(samples, windows)
+    results = sweep(samples, windows, args.variante)
     text = report(results)
     if args.saida:
         args.saida.write_text(text + "\n", encoding="utf-8")

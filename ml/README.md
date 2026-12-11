@@ -85,6 +85,8 @@ São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fl
 
 Fluidez: janela de 1,33 s sem média emite o sinal ~0,5 s mais cedo e acerta 72% das sequências emendadas sem baixar as mãos, contra 55% com a janela de 2 s, com 2,9% de palavra errada. Detalhes em [`reports/fluidez.md`](reports/fluidez.md). **Por isso o modelo do app, desde a versão 2026.12.1 (#48), usa janela de 20 quadros (1,33 s) e decodificador sem média** (padrão de `temporal.py` e `decoder.py`; o relatório do modelo temporal usou `--janela 30` e média de 3 janelas).
 
+Emendas sintéticas no treino (#53, `fluidez treinar --variante emendas`): +0,8 ponto nas sequências sem baixar as mãos na configuração do app, dentro da variação. O modelo do app não mudou. Detalhes em [`reports/emendas.md`](reports/emendas.md).
+
 ## Gravações próprias (fase 3)
 
 O modo de gravação do app (`#gravar`, #51) baixa um `.json` por sessão, só com pontos do corpo. Guarde em `data/gravacoes/<código>/`, que fica fora do git, seguindo o [protocolo](../docs/gravacao/protocolo.md) e o [termo](../docs/gravacao/termo-de-consentimento.md).
