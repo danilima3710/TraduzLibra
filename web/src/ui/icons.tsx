@@ -156,6 +156,15 @@ export const SpeakerOffIcon = () => (
   </Icon>
 )
 
+/** Balão de fala com linhas: formar frases. */
+export const SentenceIcon = () => (
+  <Icon>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M7 8h10" />
+    <path d="M7 12h6" />
+  </Icon>
+)
+
 /** "i" em círculo: sobre e privacidade. */
 export const InfoIcon = () => (
   <Icon>

@@ -5,6 +5,7 @@ import { FakeHandTracker } from '../hands/FakeHandTracker'
 import { FakeSignClassifier } from '../recognition/FakeSignClassifier'
 import type { RecognitionEvent } from '../recognition/recognitionMachine'
 import { FakeTextToSpeech } from '../speech/FakeTextToSpeech'
+import { FakeSentenceApi } from '../sentence/FakeSentenceApi'
 import { SignerPanel } from './SignerPanel'
 
 function fakeStream() {
@@ -343,6 +344,109 @@ describe('SignerPanel', () => {
       await liveWithVoice(new FakeTextToSpeech({ supported: false }))
       expect(screen.queryByRole('button', { name: /voz/ })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Ouvir os sinais de novo' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('frase sugerida (R8)', () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => vi.useRealTimers())
+
+    async function liveWithSentences(api: FakeSentenceApi, voice?: FakeTextToSpeech) {
+      const user = userEvent.setup()
+      const { stream } = fakeStream()
+      render(<SignerPanel devices={devicesResolving(stream)} sentenceApi={api} voice={voice} />)
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      await screen.findByText('Pronto')
+      return user
+    }
+
+    const recognized = (label: string, code: string) => ({ type: 'sign/recognized', label, code }) as const
+
+    it('acorda o backend ao ligar a câmera e pede a frase depois de uma pausa', async () => {
+      const api = new FakeSentenceApi()
+      const voice = new FakeTextToSpeech()
+      await liveWithSentences(api, voice)
+      expect(api.wakeCalls).toBe(1)
+
+      vi.useFakeTimers()
+      emit(recognized('banheiro', 'BANHEIRO'), recognized('esquina', 'ESQUINA'))
+      act(() => vi.advanceTimersByTime(1400))
+      expect(api.requests).toHaveLength(0)
+      act(() => vi.advanceTimersByTime(200))
+      expect(api.last?.codes).toEqual(['BANHEIRO', 'ESQUINA'])
+      expect(screen.getByText(/Formando a frase/)).toBeInTheDocument()
+
+      await act(async () => api.last?.resolve('O banheiro fica na esquina.'))
+      expect(screen.getByText('O banheiro fica na esquina.')).toBeInTheDocument()
+      // Os cartões continuam ao lado da frase.
+      expect(screen.getByRole('button', { name: 'Remover banheiro' })).toBeInTheDocument()
+      expect(voice.spoken.at(-1)).toBe('O banheiro fica na esquina.')
+      expect(screen.getByText(/só a lista de sinais vai para o servidor/)).toBeInTheDocument()
+    })
+
+    it('não pede enquanto um sinal está sendo feito, e um sinal novo esconde a frase antiga', async () => {
+      const api = new FakeSentenceApi()
+      await liveWithSentences(api)
+      vi.useFakeTimers()
+      emit(recognized('banco', 'BANCO'), { type: 'sign/candidate', label: 'esquina' })
+      act(() => vi.advanceTimersByTime(3000))
+      expect(api.requests).toHaveLength(0)
+
+      emit(recognized('esquina', 'ESQUINA'))
+      act(() => vi.advanceTimersByTime(1500))
+      await act(async () => api.last?.resolve('O banco fica na esquina.'))
+      expect(screen.getByText('O banco fica na esquina.')).toBeInTheDocument()
+
+      emit(recognized('sapo', 'SAPO'))
+      expect(screen.queryByText('O banco fica na esquina.')).not.toBeInTheDocument()
+    })
+
+    it('sem resposta, fica só com os sinais e oferece "Formar frase"', async () => {
+      const api = new FakeSentenceApi()
+      const user = await liveWithSentences(api)
+      emit(recognized('banco', 'BANCO'))
+      await user.click(screen.getByRole('button', { name: 'Formar frase' }))
+      await act(async () => api.last?.reject(new Error('503')))
+      expect(screen.queryByText('Frase sugerida')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remover banco' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Formar frase' })).toBeInTheDocument()
+    })
+
+    it('descarta a frase com um toque, e o aviso some depois de "Entendi"', async () => {
+      const api = new FakeSentenceApi()
+      const user = await liveWithSentences(api)
+      emit(recognized('sapo', 'SAPO'), recognized('amarelo', 'AMARELO'))
+      await user.click(screen.getByRole('button', { name: 'Formar frase' }))
+      await act(async () => api.last?.resolve('Sapo amarelo.'))
+
+      await user.click(screen.getByRole('button', { name: 'Entendi' }))
+      expect(screen.queryByText(/só a lista de sinais vai para o servidor/)).not.toBeInTheDocument()
+      expect(localStorage.getItem('traduzlibra.frases.aviso')).toBe('1')
+
+      await user.click(screen.getByRole('button', { name: 'Descartar a frase sugerida' }))
+      expect(screen.queryByText('Sapo amarelo.')).not.toBeInTheDocument()
+    })
+
+    it('o interruptor desliga as frases e fica guardado', async () => {
+      const api = new FakeSentenceApi()
+      const user = await liveWithSentences(api)
+      await user.click(screen.getByRole('button', { name: 'Desligar formar frases' }))
+      expect(localStorage.getItem('traduzlibra.frases')).toBe('0')
+
+      vi.useFakeTimers()
+      emit(recognized('banco', 'BANCO'))
+      act(() => vi.advanceTimersByTime(3000))
+      expect(api.requests).toHaveLength(0)
+      expect(screen.queryByRole('button', { name: 'Formar frase' })).not.toBeInTheDocument()
+    })
+
+    it('sem backend, nada de frases', async () => {
+      const user = userEvent.setup()
+      render(<SignerPanel devices={devicesResolving(fakeStream().stream)} />)
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      emit(recognized('banco', 'BANCO'))
+      expect(screen.queryByRole('button', { name: /formar frases/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Formar frase' })).not.toBeInTheDocument()
     })
   })
 })

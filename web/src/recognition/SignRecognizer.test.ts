@@ -49,7 +49,7 @@ describe('SignRecognizer', () => {
     await feed(9)
     expect(events).toEqual([
       { type: 'sign/candidate', label: 'banco' },
-      { type: 'sign/recognized', label: 'banco' },
+      { type: 'sign/recognized', label: 'banco', code: 'BANCO' },
     ])
   })
 
