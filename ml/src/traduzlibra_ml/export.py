@@ -7,7 +7,9 @@ esperados do decodificador. O teste do ``web/`` refaz tudo em TypeScript e compa
 
 Uso::
 
-    uv run python -m traduzlibra_ml.export --modelo data/modelos/2026.12.0.pt --versao 2026.12.0
+    uv run python -m traduzlibra_ml.export --modelo data/modelos/2026.12.1.pt --versao 2026.12.1
+
+A janela e o decodificador vêm do checkpoint (``temporal treinar``).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from . import temporal
 from .assets import MEDIAPIPE_VERSION
 from .dataset import load_sample
 from .decoder import Decoder, DecoderConfig
@@ -31,7 +34,7 @@ from .minds import CITATION, DOI, LICENSE, RECORD_URL, list_local
 from .normalize import NAME as NORMALIZATION
 from .normalize import POSE_INDICES, assign_hands, normalize_sequence
 from .paths import REPO_ROOT
-from .temporal import LABELS, STRIDE, WINDOW, load_checkpoint, pad_rest, window_starts
+from .temporal import LABELS, STRIDE, load_checkpoint, pad_rest, window_starts
 
 SCHEMA_VERSION = 1
 OPSET = 17
@@ -82,7 +85,7 @@ def export_onnx(model: nn.Module, target: Path) -> None:
     wrapped = WithSoftmax(model).eval()
     torch.onnx.export(
         wrapped,
-        (torch.zeros(1, WINDOW, 150),),
+        (torch.zeros(1, temporal.WINDOW, 150),),
         str(target),
         input_names=["points"],
         output_names=["probs"],
@@ -108,6 +111,12 @@ def git_commit() -> str:
         return "desconhecido"
 
 
+def decoder_config(meta: dict) -> DecoderConfig:
+    """O decodificador com que o modelo foi calibrado; checkpoints antigos (2026.12.0) usavam média de 3."""
+    saved = meta.get("decoder", {"smoothing_windows": 3, "min_consecutive": 2})
+    return DecoderConfig(**saved, threshold=meta["threshold"])
+
+
 def contract(version: str, meta: dict) -> dict:
     ids = label_ids()
     return {
@@ -116,11 +125,11 @@ def contract(version: str, meta: dict) -> dict:
         "trainedOn": {
             "dataset": "MINDS-Libras",
             "commit": git_commit(),
-            "report": "ml/reports/modelo-temporal.md",
+            "report": "ml/reports/fluidez.md",  # janela e decodificador do app (#44, #48)
         },
         "input": {
             "fps": TARGET_FPS,
-            "windowFrames": WINDOW,
+            "windowFrames": temporal.WINDOW,
             "strideFrames": STRIDE,
             "featureCount": 150,
             "landmarks": {"hands": 21, "poseIndices": list(POSE_INDICES)},
@@ -131,8 +140,8 @@ def contract(version: str, meta: dict) -> dict:
         "labels": ids,
         "labelsPt": {i: LABELS_PT[name] for i, name in zip(ids, LABELS, strict=True) if LABELS_PT[name]},
         "decoder": {
-            "smoothingWindows": DecoderConfig.smoothing_windows,
-            "minConsecutive": DecoderConfig.min_consecutive,
+            "smoothingWindows": decoder_config(meta).smoothing_windows,
+            "minConsecutive": decoder_config(meta).min_consecutive,
             "threshold": meta["threshold"],
         },
         "credits": {"dataset": CITATION, "license": LICENSE.upper(), "doi": DOI, "url": RECORD_URL},
@@ -184,12 +193,13 @@ def build_fixtures(onnx_path: Path, meta: dict, version: str, frames: int = 36) 
     videos = list_local()
     chosen = [videos[i] for i in (5, len(videos) // 2)]
     cases = []
-    cfg = DecoderConfig(threshold=meta["threshold"])
+    cfg = decoder_config(meta)
+    window = temporal.WINDOW
     for v in chosen:
         case = parity_case(v, rng, frames)
         x = np.array(case["features"], dtype=np.float32)
-        starts = list(range(0, len(x) - WINDOW + 1, STRIDE))
-        probs = onnx_probs(onnx_path, np.stack([x[s : s + WINDOW] for s in starts]))
+        starts = list(range(0, len(x) - window + 1, STRIDE))
+        probs = onnx_probs(onnx_path, np.stack([x[s : s + window] for s in starts]))
         probs = np.round(probs, 5)  # o JSON leva 5 casas; os eventos saem delas
         events = Decoder(cfg).run(probs)
         case["windowStarts"] = starts
@@ -200,7 +210,7 @@ def build_fixtures(onnx_path: Path, meta: dict, version: str, frames: int = 36) 
     decoder_cases = []
     for v in [videos[i] for i in (40, 300, 700, 1000)]:
         x = pad_rest(load_sample(v)).x
-        probs = onnx_probs(onnx_path, np.stack([x[s : s + WINDOW] for s in window_starts(len(x))]))
+        probs = onnx_probs(onnx_path, np.stack([x[s : s + window] for s in window_starts(len(x))]))
         probs = np.round(probs, 5)  # o JSON leva 5 casas; os eventos saem delas
         decoder_cases.append(
             {
@@ -227,12 +237,13 @@ def main(argv: Iterable[str] | None = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     model, meta = load_checkpoint(args.modelo)
+    temporal.set_window(meta["window"])
     out = WEB_MODELS / args.versao
     onnx_path = out / "model.onnx"
     export_onnx(model, onnx_path)
 
     # Confere o ONNX contra o PyTorch antes de publicar.
-    x = torch.randn(4, WINDOW, 150)
+    x = torch.randn(4, temporal.WINDOW, 150)
     with torch.no_grad():
         expected = torch.softmax(model(x), dim=-1).numpy()
     diff = float(np.abs(onnx_probs(onnx_path, x.numpy()) - expected).max())

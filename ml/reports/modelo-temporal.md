@@ -2,6 +2,8 @@
 
 Gerado em 2026-12-10 com `uv run python -m traduzlibra_ml.temporal avaliar --epocas 30` (#29), com PyTorch 2.15.0 (CPU), NumPy 2.5.5, semente 0. Leva cerca de 80 min num PC de 6 núcleos (12 rodadas de ~6,5 min).
 
+> **Atualização (#48):** este relatório é da janela de 2 s (modelo 2026.12.0). Desde a versão 2026.12.1, o app usa janela de 1,33 s e decodificador sem média, pelo resultado de [`fluidez.md`](fluidez.md), que mediu as duas janelas da mesma forma. Para reproduzir este relatório: `temporal avaliar --janela 30`, com `smoothing_windows = 3` em `decoder.py`.
+
 ## Como foi medido
 
 - **Mesma avaliação da linha de base** ([ADR-0010](../../docs/adr/0010-avaliacao-por-pessoa-nao-vista.md)): 12 rodadas, cada uma testando numa pessoa que o modelo nunca viu.

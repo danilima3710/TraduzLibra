@@ -7,7 +7,7 @@ import type { DecoderConfig } from './decoder'
 import { FEATURES, HAND_POINTS, NORMALIZATION, POSE_INDICES } from './normalize'
 
 /** Versão do modelo que o app usa. Trocar de modelo é trocar esta constante (e a pasta em public/models). */
-export const MODEL_VERSION = '2026.12.0'
+export const MODEL_VERSION = '2026.12.1'
 
 export const SUPPORTED_SCHEMA_VERSIONS: ReadonlySet<number> = new Set([1])
 export const SUPPORTED_NORMALIZATIONS: ReadonlySet<string> = new Set([NORMALIZATION])

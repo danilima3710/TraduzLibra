@@ -69,8 +69,9 @@ Toda avaliação deixa uma pessoa inteira de fora por rodada (12 rodadas, [ADR-0
 
 ```bash
 uv run python -m traduzlibra_ml.baseline --saida reports/linha-de-base.md   # ~1 min
-uv run python -m traduzlibra_ml.temporal avaliar --saida reports/modelo-temporal.md   # ~80 min
-uv run python -m traduzlibra_ml.temporal treinar --epocas 30 --limiar 0.85 --saida data/modelos/2026.12.0.pt
+uv run python -m traduzlibra_ml.temporal avaliar --saida reports/modelo-temporal.md   # ~80 min; o relatório atual é da janela 30 com média 3
+uv run python -m traduzlibra_ml.temporal treinar --epocas 30 --limiar 0.85 --saida data/modelos/2026.12.1.pt   # o do app
+uv run python -m traduzlibra_ml.export --modelo data/modelos/2026.12.1.pt --versao 2026.12.1
 uv run python -m traduzlibra_ml.fluidez treinar --janelas 20,24,30   # ~2 h, 36 modelos em data/fluidez/
 uv run python -m traduzlibra_ml.fluidez medir --janelas 20,24,30 --saida reports/fluidez.md
 ```
@@ -78,11 +79,11 @@ uv run python -m traduzlibra_ml.fluidez medir --janelas 20,24,30 --saida reports
 | Modelo | Acerto com pessoa não vista | Pior pessoa | Relatório |
 | --- | --- | --- | --- |
 | Linha de base: resumo do vídeo + regressão logística | 92,3% (± 5,6 pp) | 81,1% | [`reports/linha-de-base.md`](reports/linha-de-base.md) |
-| Modelo temporal: janelas de 2 s, Conv1d + GRU (o do app) | 94,9% (± 5,6 pp) | 83,0% | [`reports/modelo-temporal.md`](reports/modelo-temporal.md) |
+| Modelo temporal: janelas de 2 s, Conv1d + GRU | 94,9% (± 5,6 pp) | 83,0% | [`reports/modelo-temporal.md`](reports/modelo-temporal.md) |
 
 São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fluxo contínuo do app. O modelo temporal também é medido como o app o usa, janela a janela com o decodificador: 89,8% certo, 3,7% palavra errada e 6,5% "não entendi".
 
-Fluidez: janela de 1,33 s sem média emite o sinal ~0,5 s mais cedo e acerta 72% das sequências emendadas sem baixar as mãos, contra 55% hoje, com 2,9% de palavra errada. Detalhes em [`reports/fluidez.md`](reports/fluidez.md).
+Fluidez: janela de 1,33 s sem média emite o sinal ~0,5 s mais cedo e acerta 72% das sequências emendadas sem baixar as mãos, contra 55% com a janela de 2 s, com 2,9% de palavra errada. Detalhes em [`reports/fluidez.md`](reports/fluidez.md). **Por isso o modelo do app, desde a versão 2026.12.1 (#48), usa janela de 20 quadros (1,33 s) e decodificador sem média** (padrão de `temporal.py` e `decoder.py`; o relatório do modelo temporal usou `--janela 30` e média de 3 janelas).
 
 ## Medições do ambiente de desenvolvimento
 

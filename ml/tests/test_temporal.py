@@ -142,3 +142,17 @@ def test_pessoas_de_validacao_rodam_e_nunca_sao_a_de_teste():
 
 def test_padded_e_um_dataclass_simples():
     assert Padded(np.zeros((1, FEATURES)), (0, 1), 3).label == 3
+
+
+def test_window_can_change_at_runtime():
+    from traduzlibra_ml import temporal
+
+    old = temporal.WINDOW
+    try:
+        temporal.set_window(24)
+        assert list(temporal.window_starts(30)) == [0, 3, 6]
+        model = temporal.SignNet()
+        assert model(torch.zeros(1, 24, FEATURES)).shape == (1, CLASSES)
+    finally:
+        temporal.set_window(old)
+    assert temporal.WINDOW == old == 20
