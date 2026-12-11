@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CSP_DIRECTIVES, buildCsp, injectCspMeta } from '../csp'
+import { CSP_DIRECTIVES, backendOrigin, buildCsp, cspDirectives, injectCspMeta } from '../csp'
 import { HAND_MODEL_URL, MEDIAPIPE_WASM_URL, ONNXRUNTIME_WASM_URL, POSE_MODEL_URL } from './hands/assets'
 import { VLIBRAS_DEFAULT_PATH } from './avatar'
 
@@ -23,6 +23,16 @@ describe('CSP (ADR-0011)', () => {
     }
     expect(CSP_DIRECTIVES['script-src']).toContain(origin(VLIBRAS_DEFAULT_PATH))
     expect(CSP_DIRECTIVES['frame-src']).toContain(origin(VLIBRAS_DEFAULT_PATH))
+  })
+
+  it('backend da frase (ADR-0014): só a origem dele, só em connect-src e só se configurado', () => {
+    expect(cspDirectives(undefined)).toBe(CSP_DIRECTIVES)
+    expect(cspDirectives('')).toBe(CSP_DIRECTIVES)
+    const com = cspDirectives('https://traduzlibra-backend.onrender.com/api/')
+    expect(com['connect-src']).toEqual([...CSP_DIRECTIVES['connect-src'], 'https://traduzlibra-backend.onrender.com'])
+    expect(com['script-src']).toEqual(CSP_DIRECTIVES['script-src'])
+    expect(backendOrigin('http://localhost:8080')).toBe('http://localhost:8080')
+    expect(() => backendOrigin('http://traduzlibra-backend.onrender.com')).toThrow(/HTTPS/)
   })
 
   it('não permite eval de JS nem plugins', () => {

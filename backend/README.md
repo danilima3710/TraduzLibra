@@ -53,3 +53,14 @@ docker run -p 8080:8080 traduzlibra-backend
 ```
 
 A porta vem de `PORT` (o Render define), com 8080 como padrão.
+
+## Deploy no Render
+
+O [`render.yaml`](../render.yaml), na raiz, descreve o serviço: Docker, plano Free, região Virginia, deploy automático da `main` quando `backend/` ou o vocabulário mudam, e checagem em `/api/saude`.
+
+1. No [Render](https://render.com), entre com o GitHub e escolha **New → Blueprint**, com este repositório.
+2. Quando o Render pedir `ANTHROPIC_API_KEY`, cole a chave. Ela fica só no Render.
+3. Depois do primeiro deploy, copie o endereço do serviço (algo como `https://traduzlibra-backend.onrender.com`).
+4. No GitHub, em **Settings → Secrets and variables → Actions → Variables**, crie `FRASE_API_URL` com esse endereço e rode o workflow `web` de novo. O app publicado passa a liberar o backend na CSP.
+
+O plano Free hiberna após 15 min sem pedidos e leva até ~1 min para acordar. O app chama `/api/saude` ao ligar a câmera para acordá-lo.

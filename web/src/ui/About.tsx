@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { CameraIcon, CloudUpIcon, DownloadIcon, MicIcon, SendIcon, ShieldIcon, SpeakerIcon } from './icons'
+import { FRASE_API_URL } from '../sentence/config'
 
 const REPO = 'https://github.com/danilima3710/TraduzLibra'
 
@@ -19,7 +20,12 @@ function Item({ icon, title, children }: { icon: ReactNode; title: string; child
  * Sobre e privacidade (R7, ADR-0011): o que fica e o que sai do aparelho, e créditos.
  * Frases curtas e um ícone por item, para ler rápido.
  */
-export function About() {
+interface AboutProps {
+  /** O app forma frases pelo backend (ADR-0014). Padrão: só quando o build tem o endereço dele. */
+  formsSentences?: boolean
+}
+
+export function About({ formsSentences = FRASE_API_URL !== '' }: AboutProps = {}) {
   return (
     <div className="about">
       <p className="about-lead">
@@ -53,6 +59,13 @@ export function About() {
             Quem reconhece a fala é o navegador. No Chrome e no Edge, o áudio vai para servidores do Google ou da
             Microsoft. O TraduzLibra só recebe o texto.
           </Item>
+          {formsSentences && (
+            <Item icon={<SendIcon />} title="Sinais enviados para formar a frase">
+              Para montar a frase sugerida, a lista de sinais reconhecidos (só as palavras, sem imagem nem pontos do
+              corpo) vai para o servidor do TraduzLibra, que a repassa ao modelo de linguagem Claude, da Anthropic.
+              Nada disso é gravado pelo TraduzLibra. Dá para desligar em "Formar frases".
+            </Item>
+          )}
           <Item icon={<SpeakerIcon />} title="Palavras faladas em voz alta">
             Quem fala os sinais reconhecidos é o navegador. O app prefere uma voz instalada no aparelho; se só houver
             vozes online (como algumas do Chrome), as palavras vão para o servidor dessa voz. Dá para desligar a voz.

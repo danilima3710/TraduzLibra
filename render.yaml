@@ -1,0 +1,25 @@
+# Blueprint do Render para o backend da frase natural (ADR-0014, #68).
+# No Render: New → Blueprint → este repositório. A chave da API é pedida na criação
+# (sync: false) e fica só no Render, nunca no repositório.
+services:
+  - type: web
+    name: traduzlibra-backend
+    runtime: docker
+    plan: free
+    # Mais perto do Brasil entre as regiões do Render.
+    region: virginia
+    branch: main
+    # O backend lê o vocabulário de web/public/models, então o contexto é a raiz.
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    # Só refaz o deploy quando o backend ou o vocabulário mudam.
+    buildFilter:
+      paths:
+        - backend/**
+        - web/public/models/*/model.json
+        - render.yaml
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
