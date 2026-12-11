@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026.12.0",
+  "modelVersion": "2026.12.1",
   "trainedOn": {
     "dataset": "MINDS-Libras",
-    "commit": "3c453a7",
-    "report": "ml/reports/modelo-temporal.md"
+    "commit": "c136641",
+    "report": "ml/reports/fluidez.md"
   },
   "input": {
     "fps": 15,
-    "windowFrames": 30,
+    "windowFrames": 20,
     "strideFrames": 3,
     "featureCount": 150,
     "landmarks": {
@@ -79,7 +79,7 @@
     "VONTADE": "vontade"
   },
   "decoder": {
-    "smoothingWindows": 3,
+    "smoothingWindows": 1,
     "minConsecutive": 2,
     "threshold": 0.85
   },

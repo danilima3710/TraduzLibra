@@ -28,7 +28,7 @@ NONE_CLASS = 0
 
 @dataclass(frozen=True)
 class DecoderConfig:
-    smoothing_windows: int = 3
+    smoothing_windows: int = 1  # sem média: ~0,25 s mais cedo, mesma proteção (#44)
     min_consecutive: int = 2
     threshold: float = 0.7
 

@@ -1,8 +1,9 @@
 """Modelo temporal (Conv1d + GRU) com classe "nenhum sinal" e rejeição calibrada (ADR-0006, ADR-0007, #29).
 
 **Janelas.** O app classifica, a cada ``STRIDE`` quadros (200 ms), a janela dos últimos ``WINDOW``
-quadros (2 s a 15 quadros/s). Os sinais da base duram de 1,3 a 3,4 s (5% a 95% do trecho com o pulso
-levantado, mediana 2,3 s), então 2 s cobrem a maior parte de um sinal.
+quadros (1,33 s a 15 quadros/s). Era 2 s no modelo 2026.12.0; a medida de fluidez (#44,
+``reports/fluidez.md``) mostrou que a janela curta reconhece ~0,5 s mais cedo e mistura menos dois sinais
+emendados, com o mesmo acerto. ``--janela`` troca o tamanho no treino e na avaliação.
 
 **Rótulos das janelas de treino.** Cada vídeo ganha ``WINDOW`` quadros de repouso antes e depois
 (repetindo o primeiro e o último quadro, com um pouco de ruído), como na câmera do app, onde a pessoa
@@ -23,7 +24,8 @@ modelo é treinado de novo com as 11, pelo número fixo de épocas. Duas medidas
 Uso::
 
     uv run python -m traduzlibra_ml.temporal avaliar --saida reports/modelo-temporal.md
-    uv run python -m traduzlibra_ml.temporal treinar --saida data/modelos/2026.12.0.pt   # todas as pessoas
+    uv run python -m traduzlibra_ml.temporal treinar --epocas 30 --limiar 0.85 \
+        --saida data/modelos/2026.12.1.pt   # todas as pessoas
 """
 
 from __future__ import annotations
@@ -51,7 +53,7 @@ from .evaluate import Evaluation, Fold, _pct, _pp
 from .minds import SIGNS
 from .normalize import FEATURES, HAND_POINTS
 
-WINDOW = 30
+WINDOW = 20  # quadros; muda com --janela (fluidez.py também troca)
 STRIDE = 3
 POSITIVE_COVER = 0.6
 NONE_COVER = 0.15
@@ -137,7 +139,8 @@ def pad_rest(sample: Sample, rng: np.random.Generator | None = None) -> Padded:
     return Padded(np.concatenate([before, x, after]), (start + WINDOW, end + WINDOW), sample.label + 1)
 
 
-def window_label(p: Padded, start: int, length: int = WINDOW) -> int | None:
+def window_label(p: Padded, start: int, length: int | None = None) -> int | None:
+    length = length or WINDOW
     a, b = p.span
     overlap = max(0, min(b, start + length) - max(a, start))
     cover = overlap / max(1, min(b - a, length))
@@ -384,7 +387,8 @@ def decoder_markdown(dec: Sequence[DecoderFold]) -> str:
     lines = [
         "### Com o decodificador (o que o app mostraria)",
         "",
-        f"Para cada vídeo de teste, as janelas passam pelo decodificador (média de 3 janelas, 2 seguidas, "
+        f"Para cada vídeo de teste, as janelas passam pelo decodificador (média de "
+        f"{DecoderConfig.smoothing_windows} janela(s), {DecoderConfig.min_consecutive} seguidas, "
         f"limiar calibrado nas 2 pessoas de validação para manter palavra errada ≤ {_pct(MAX_WRONG)}).",
         "",
         f"**No total: {_pct(total['certo'] / n)} certo, {_pct(total['errado'] / n)} palavra errada, "
@@ -407,7 +411,7 @@ def report(ev: Evaluation, dec: Sequence[DecoderFold], cfg: TrainConfig, hand_lo
     lines = [
         "## Resultado",
         "",
-        f"Normalização `{NORMALIZATION}`; janela de {WINDOW} quadros ({WINDOW / 15:.0f} s), "
+        f"Normalização `{NORMALIZATION}`; janela de {WINDOW} quadros ({WINDOW / 15:.2f} s), "
         f"passo de {STRIDE}. "
         f"Modelo de {params / 1e6:.2f} M parâmetros ({params * 4 / 2**20:.1f} MB em float32). "
         f"Configuração: `{json.dumps(asdict(cfg), ensure_ascii=False)}`.",
@@ -429,6 +433,11 @@ def report(ev: Evaluation, dec: Sequence[DecoderFold], cfg: TrainConfig, hand_lo
 # --- Modelo final -------------------------------------------------------------------------------------
 
 
+def set_window(frames: int) -> None:
+    global WINDOW
+    WINDOW = frames
+
+
 def save_checkpoint(model: SignNet, cfg: TrainConfig, extra: dict, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -438,6 +447,10 @@ def save_checkpoint(model: SignNet, cfg: TrainConfig, extra: dict, target: Path)
             "labels": LABELS,
             "window": WINDOW,
             "stride": STRIDE,
+            "decoder": {
+                "smoothing_windows": DecoderConfig.smoothing_windows,
+                "min_consecutive": DecoderConfig.min_consecutive,
+            },
             "normalization": NORMALIZATION,
             **extra,
         },
@@ -467,7 +480,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     tr.add_argument("--saida", type=Path, required=True)
     for p in (ev, tr):
         p.add_argument("--semente", type=int, default=0)
+        p.add_argument("--janela", type=int, default=WINDOW, help=f"quadros por janela (padrão {WINDOW})")
     args = parser.parse_args(list(argv) if argv is not None else None)
+    set_window(args.janela)
 
     torch.set_num_threads(os.cpu_count() or 1)
     cfg = TrainConfig()
