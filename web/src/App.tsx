@@ -3,7 +3,7 @@ import type { SignAvatar } from './avatar'
 import type { HandTracker } from './hands/HandTracker'
 import type { SignClassifier } from './recognition/SignClassifier'
 import type { CameraDevices } from './recognition/useCamera'
-import type { SpeechToText } from './speech'
+import type { SpeechToText, TextToSpeech } from './speech'
 import { About } from './ui/About'
 import { BackIcon, CameraIcon, HandIcon, InfoIcon, SpeakerIcon } from './ui/icons'
 import { RecordingPanel } from './ui/RecordingPanel'
@@ -17,6 +17,7 @@ interface AppProps {
   camera?: CameraDevices
   handTracker?: HandTracker
   signClassifier?: SignClassifier
+  voice?: TextToSpeech
 }
 
 /** As duas guias da conversa: quem sinaliza e quem fala. */
@@ -52,7 +53,7 @@ const TABS: Record<Side, { icon: ReactNode; label: string; lead: string }> = {
  * "Sobre e privacidade" (`#sobre`) substitui a conversa e também desliga a câmera.
  * "Gravar sequências" (`#gravar`, fora da navegação) é o modo de gravação da fase 3 (#51).
  */
-export default function App({ avatar, speech, camera, handTracker, signClassifier }: AppProps) {
+export default function App({ avatar, speech, camera, handTracker, signClassifier, voice }: AppProps) {
   const view = useHashView()
   const heading = useRef<HTMLHeadingElement>(null)
   const firstRender = useRef(true)
@@ -184,7 +185,7 @@ export default function App({ avatar, speech, camera, handTracker, signClassifie
             {side === 'signer' && (
               <>
                 <p className="panel-lead">{TABS.signer.lead}</p>
-                <SignerPanel devices={camera} handTracker={handTracker} signClassifier={signClassifier} />
+                <SignerPanel devices={camera} handTracker={handTracker} signClassifier={signClassifier} voice={voice} />
               </>
             )}
           </div>
