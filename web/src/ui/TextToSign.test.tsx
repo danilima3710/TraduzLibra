@@ -97,6 +97,18 @@ describe('TextToSign: fala (R2)', () => {
     expect(screen.getByRole('textbox', { name: 'Frase em português' })).toBeInTheDocument()
   })
 
+  it('para de ouvir quando a guia fica escondida', async () => {
+    const speech = new FakeSpeechToText()
+    const avatar = new FakeSignAvatar()
+    const { rerender } = render(<TextToSign avatar={avatar} speech={speech} />)
+
+    await userEvent.setup().click(mic())
+    expect(speech.listening).toBe(true)
+
+    rerender(<TextToSign avatar={avatar} speech={speech} active={false} />)
+    expect(speech.listening).toBe(false)
+  })
+
   it('critério de aceite: a fala vira texto editável e segue para o avatar', async () => {
     const speech = new FakeSpeechToText()
     const { avatar, user, input, send } = setup(new FakeSignAvatar(), speech)
