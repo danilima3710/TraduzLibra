@@ -71,6 +71,8 @@ Toda avaliação deixa uma pessoa inteira de fora por rodada (12 rodadas, [ADR-0
 uv run python -m traduzlibra_ml.baseline --saida reports/linha-de-base.md   # ~1 min
 uv run python -m traduzlibra_ml.temporal avaliar --saida reports/modelo-temporal.md   # ~80 min
 uv run python -m traduzlibra_ml.temporal treinar --epocas 30 --limiar 0.85 --saida data/modelos/2026.12.0.pt
+uv run python -m traduzlibra_ml.fluidez treinar --janelas 20,24,30   # ~2 h, 36 modelos em data/fluidez/
+uv run python -m traduzlibra_ml.fluidez medir --janelas 20,24,30 --saida reports/fluidez.md
 ```
 
 | Modelo | Acerto com pessoa não vista | Pior pessoa | Relatório |
@@ -79,6 +81,8 @@ uv run python -m traduzlibra_ml.temporal treinar --epocas 30 --limiar 0.85 --sai
 | Modelo temporal: janelas de 2 s, Conv1d + GRU (o do app) | 94,9% (± 5,6 pp) | 83,0% | [`reports/modelo-temporal.md`](reports/modelo-temporal.md) |
 
 São vídeos de um sinal só, com começo e fim conhecidos: mais fácil que o fluxo contínuo do app. O modelo temporal também é medido como o app o usa, janela a janela com o decodificador: 89,8% certo, 3,7% palavra errada e 6,5% "não entendi".
+
+Fluidez: janela de 1,33 s sem média emite o sinal ~0,5 s mais cedo e acerta 72% das sequências emendadas sem baixar as mãos, contra 55% hoje, com 2,9% de palavra errada. Detalhes em [`reports/fluidez.md`](reports/fluidez.md).
 
 ## Medições do ambiente de desenvolvimento
 
