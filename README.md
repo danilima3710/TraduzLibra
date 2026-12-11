@@ -27,6 +27,26 @@ App web para uma pessoa surda e uma pessoa ouvinte conversarem na mesma tela:
 | Libras → texto | R3, R4, R5 | 20 sinais isolados da [MINDS-Libras](https://doi.org/10.5281/zenodo.2667329), reconhecidos no aparelho por um modelo temporal (Conv1d + GRU, ONNX Runtime Web). As palavras aparecem em lista, e dá para remover uma errada; um movimento que não bate com nenhum sinal vira "Não entendi". Com pessoas que não estavam no treino: 94,9% de acerto por vídeo e, janela a janela como no app, 89,8% certo, 3,7% palavra errada e 6,5% "não entendi" ([ml/README.md](ml/README.md)) |
 | Privacidade | R7 | A imagem não sai do aparelho; uma Content-Security-Policy limita os destinos da rede, e há uma tela "Sobre e privacidade" |
 
+### Sinais que o app reconhece hoje
+
+São só estes 20, os da base de treino [MINDS-Libras](https://doi.org/10.5281/zenodo.2667329). Eles não foram escolhidos por serem os mais usados no dia a dia: cumprimentos como "oi", "obrigado" ou "tudo bem" **ainda não** estão na lista.
+
+| | | | |
+| --- | --- | --- | --- |
+| acontecer | aluno | amarelo | América |
+| aproveitar | bala | banco | banheiro |
+| barulho | cinco | conhecer | espelho |
+| esquina | filho | maçã | medo |
+| ruim | sapo | vacina | vontade |
+
+Para testar:
+
+- faça **um sinal de cada vez**, com uma pausa entre eles, e deixe as mãos e os ombros dentro do quadro;
+- um sinal fora da lista aparece como "Não entendi" ou, às vezes, como uma palavra errada da lista. Dá para remover uma palavra errada tocando nela;
+- para ver como cada sinal é feito na base, os vídeos estão no [registro da MINDS-Libras no Zenodo](https://zenodo.org/records/2667329).
+
+A lista vem do `model.json` do modelo publicado ([`web/public/models/`](web/public/models/)); um vocabulário maior está planejado no [ADR-0013](docs/adr/0013-escalar-o-vocabulario.md).
+
 **Próximas fases** ([PRD](PRD%20Tradutor%20de%20Libras.md), [board](https://github.com/users/danilima3710/projects/1)):
 
 - **Fase 3 (em andamento):** sequências de sinais sem pausa. O app tem um modo de gravação para medir com pessoas fora da base ([protocolo](docs/gravacao/protocolo.md)).
@@ -106,7 +126,7 @@ O microfone e a câmera só funcionam em HTTPS ou em `localhost`.
 - **Controle do avatar:** o widget não tem API pública. A frase é enviada por um clique sintético que depende de um detalhe interno do VLibras ([ADR-0003](docs/adr/0003-avatar-vlibras.md)), e não dá para mudar a velocidade nem interromper o sinal em andamento.
 - **Primeira visita lenta:** o player do avatar pode levar mais de 30 s para carregar sem cache (cerca de 4 s depois), e, ao ligar a câmera pela primeira vez, o detector de mãos baixa cerca de 15 MB, mais o ONNX Runtime e o modelo de sinais (1,2 MB).
 - **Avatar no celular:** a janela do avatar fica fixa no rodapé e cobre parte da tela até você rolar a página.
-- **Sinais em Libras:** o app reconhece só 20 sinais, um de cada vez, com uma pausa entre eles. Sinais em sequência, sem pausa, são a fase 3. A base de treino tem 12 pessoas, e o acerto cai com quem sinaliza de um jeito diferente delas (a pior pessoa nos testes ficou em 83%).
+- **Sinais em Libras:** o app reconhece só 20 sinais ([lista](#sinais-que-o-app-reconhece-hoje)), um de cada vez, com uma pausa entre eles. Sinais em sequência, sem pausa, são a fase 3. A base de treino tem 12 pessoas, e o acerto cai com quem sinaliza de um jeito diferente delas (a pior pessoa nos testes ficou em 83%).
 - **Dependência de serviços externos:** VLibras (tradução e avatar) e, para a fala, o serviço do navegador. O app ainda não funciona sem internet.
 - **Testes:** Chrome Android ainda não foi testado, e ainda falta o teste com pessoas surdas ([#14](https://github.com/danilima3710/TraduzLibra/issues/14)).
 
