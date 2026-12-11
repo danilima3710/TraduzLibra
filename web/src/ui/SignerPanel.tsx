@@ -13,6 +13,8 @@ import type { SignClassifier } from '../recognition/SignClassifier'
 import { useCamera, type CameraDevices } from '../recognition/useCamera'
 import { useSignRecognition } from '../recognition/useSignRecognition'
 import type { TextToSpeech } from '../speech/TextToSpeech'
+import type { SentenceApi } from '../sentence/SentenceApi'
+import { useSentence } from '../sentence/useSentence'
 import {
   AlertIcon,
   CameraIcon,
@@ -22,6 +24,7 @@ import {
   LoadingIcon,
   QuestionIcon,
   RepeatIcon,
+  SentenceIcon,
   SigningIcon,
   SpeakerIcon,
   SpeakerOffIcon,
@@ -38,6 +41,8 @@ interface SignerPanelProps {
   signClassifier?: SignClassifier
   /** Voz para falar os sinais reconhecidos (R9). Sem ela, ou sem suporte no navegador, só texto. */
   voice?: TextToSpeech
+  /** Backend da frase natural (R8, ADR-0014). Sem ele, só os cartões dos sinais. */
+  sentenceApi?: SentenceApi
   /** Só para testes: controla quando cada quadro é processado. */
   scheduleFrame?: FrameScheduler
 }
@@ -59,6 +64,26 @@ const CAMERA_ERRORS: Record<CameraError, string> = {
   unknown: 'A câmera não abriu. Tente de novo.',
 }
 
+const SENTENCES_KEY = 'traduzlibra.frases'
+const NOTICE_KEY = 'traduzlibra.frases.aviso'
+
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? fallback : value === '1'
+  } catch {
+    return fallback
+  }
+}
+
+function writeFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, value ? '1' : '0')
+  } catch {
+    // Navegação privada pode bloquear; o interruptor vale só nesta visita.
+  }
+}
+
 declare global {
   interface Window {
     /** Só em desenvolvimento: dispara eventos na máquina de estados pelo console. */
@@ -76,6 +101,7 @@ export function SignerPanel({
   handTracker,
   signClassifier,
   voice,
+  sentenceApi,
   scheduleFrame,
 }: SignerPanelProps) {
   const [state, dispatch] = useReducer(recognitionReducer, initialRecognitionState)
@@ -114,13 +140,42 @@ export function SignerPanel({
   }, [live, voice])
   useEffect(() => () => voice?.cancel(), [voice])
 
+  // R8: frase sugerida acima dos cartões. O interruptor e o aviso ficam guardados no aparelho.
+  const [sentencesOn, setSentencesOn] = useState(() => readFlag(SENTENCES_KEY, true))
+  const [noticeSeen, setNoticeSeen] = useState(() => readFlag(NOTICE_KEY, false))
+  const sentence = useSentence({
+    api: sentenceApi,
+    signs: state.signs,
+    enabled: sentencesOn,
+    live,
+    busy: state.status === 'recognizing',
+  })
+  const toggleSentences = () => {
+    writeFlag(SENTENCES_KEY, !sentencesOn)
+    setSentencesOn(!sentencesOn)
+  }
+  const acknowledgeNotice = () => {
+    writeFlag(NOTICE_KEY, true)
+    setNoticeSeen(true)
+  }
+
+  // A voz fala a frase quando ela chega (os sinais já foram falados um a um).
+  const lastSpokenSentence = useRef('')
+  useEffect(() => {
+    if (!sentence.sentence) return
+    const key = `${sentence.sentence.signIds.join(',')}|${sentence.sentence.text}`
+    if (key === lastSpokenSentence.current) return
+    lastSpokenSentence.current = key
+    if (speaking) voice?.speak(sentence.sentence.text)
+  }, [sentence.sentence, speaking, voice])
+
   const toggleVoice = () => {
     if (speaking) voice?.cancel()
     setSpeaking(!speaking)
   }
   const speakAll = () => {
     voice?.cancel()
-    voice?.speak(state.signs.map((s) => s.label).join(', '))
+    voice?.speak(sentence.sentence?.text ?? state.signs.map((s) => s.label).join(', '))
   }
 
   // R5: avisar também pelo toque quando não entendeu.
@@ -222,7 +277,58 @@ export function SignerPanel({
             </button>
           </>
         )}
+        {sentenceApi && (
+          <button
+            type="button"
+            className={`icon-button${sentencesOn ? ' icon-button--active' : ''}`}
+            onClick={toggleSentences}
+            aria-label={sentencesOn ? 'Desligar formar frases' : 'Ligar formar frases'}
+            aria-pressed={sentencesOn}
+          >
+            <SentenceIcon />
+          </button>
+        )}
       </div>
+
+      {sentenceApi && sentencesOn && state.signs.length > 0 && (
+        <div className="sentence-area" aria-live="polite">
+          {sentence.sentence ? (
+            <>
+              <div className="sentence">
+                <span className="sentence-label">Frase sugerida</span>
+                <p className="sentence-text">{sentence.sentence.text}</p>
+                <button
+                  type="button"
+                  className="sentence-dismiss"
+                  onClick={sentence.dismiss}
+                  aria-label="Descartar a frase sugerida"
+                >
+                  <XIcon />
+                </button>
+              </div>
+              {!noticeSeen && (
+                <p className="hint sentence-notice">
+                  Para montar a frase, só a lista de sinais vai para o servidor do TraduzLibra, sem imagem. Dá para
+                  desligar no botão de frases.{' '}
+                  <button type="button" className="link-button" onClick={acknowledgeNotice}>
+                    Entendi
+                  </button>
+                </p>
+              )}
+            </>
+          ) : sentence.loading ? (
+            <p className="hint">
+              <LoadingIcon /> Formando a frase…
+            </p>
+          ) : (
+            sentence.canRequest && (
+              <button type="button" className="secondary-button sentence-request" onClick={sentence.request}>
+                <SentenceIcon /> Formar frase
+              </button>
+            )
+          )}
+        </div>
+      )}
 
       {state.signs.length > 0 ? (
         <ol className="sign-cards" aria-label="Sinais reconhecidos">

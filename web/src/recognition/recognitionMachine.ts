@@ -20,7 +20,10 @@ export type CameraError = 'not-allowed' | 'not-found' | 'unknown'
 
 export interface RecognizedSign {
   id: number
+  /** Palavra em português, como aparece no cartão. */
   label: string
+  /** Id do sinal no contrato do modelo (ex.: "BANHEIRO"); é o que vai para o backend da frase. */
+  code?: string
 }
 
 export interface RecognitionState {
@@ -41,7 +44,7 @@ export type RecognitionEvent =
   | { type: 'hands/lost' }
   | { type: 'hands/found' }
   | { type: 'sign/candidate'; label: string }
-  | { type: 'sign/recognized'; label: string }
+  | { type: 'sign/recognized'; label: string; code?: string }
   | { type: 'sign/rejected' }
   | { type: 'sign/none' }
   | { type: 'signs/remove'; id: number }
@@ -104,7 +107,7 @@ export function recognitionReducer(state: RecognitionState, event: RecognitionEv
         ...state,
         status: 'recognized',
         candidate: null,
-        signs: [...state.signs, { id: state.nextId, label: event.label }],
+        signs: [...state.signs, { id: state.nextId, label: event.label, code: event.code }],
         nextId: state.nextId + 1,
       }
 

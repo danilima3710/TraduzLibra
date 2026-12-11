@@ -1,0 +1,6 @@
+export type { SentenceApi } from './SentenceApi'
+export { MAX_SIGNS_PER_SENTENCE } from './SentenceApi'
+export { HttpSentenceApi, SENTENCE_TIMEOUT_MS } from './HttpSentenceApi'
+export { FakeSentenceApi } from './FakeSentenceApi'
+export { FRASE_API_URL } from './config'
+export { useSentence } from './useSentence'

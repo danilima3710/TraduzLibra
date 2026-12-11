@@ -128,7 +128,11 @@ export class SignRecognizer {
         this.#emit({ type: 'sign/candidate', label: labelToPortuguese(this.contract, e.label) })
       } else if (e.kind === 'recognized') {
         this.#showingCandidate = false
-        this.#emit({ type: 'sign/recognized', label: labelToPortuguese(this.contract, e.label) })
+        this.#emit({
+          type: 'sign/recognized',
+          label: labelToPortuguese(this.contract, e.label),
+          code: this.contract.labels[e.label],
+        })
       } else {
         this.#showingCandidate = false
         this.#emit({ type: 'sign/rejected' })
