@@ -21,6 +21,7 @@ Cada ADR registra uma decisão: contexto, o que foi decidido, alternativas desca
 | [0010](0010-avaliacao-por-pessoa-nao-vista.md) | Avaliação deixando uma pessoa de fora, com resultados no repositório | Métricas, Objetivo 4 | Aceito |
 | [0011](0011-privacidade-no-aparelho.md) | Vídeo só no aparelho, garantido por arquitetura e CSP | R7 | Aceito |
 | [0012](0012-interface-por-icones-e-estados.md) | Interface por ícones e uma máquina de estados visível | R5, R6 | Aceito (#8) |
+| [0013](0013-escalar-o-vocabulario.md) | Escalar o vocabulário em etapas: classificador maior, parâmetros da Libras com busca por vetores, frases | R3, R4, R5, R10, R11 | Proposto |
 
 ## Visão geral
 
