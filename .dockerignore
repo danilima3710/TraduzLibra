@@ -1,0 +1,7 @@
+# Só o que o backend/Dockerfile usa.
+*
+!backend/.mvn/
+!backend/mvnw
+!backend/pom.xml
+!backend/src/
+!web/public/models/*/model.json
