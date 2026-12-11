@@ -18,16 +18,109 @@ describe('App', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  it('mostra os dois lados da conversa', () => {
+  it('mostra os dois lados da conversa em guias', async () => {
     render(<App avatar={new FakeSignAvatar()} camera={neverCamera} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'TraduzLibra' })).toBeInTheDocument()
 
-    const signer = screen.getByRole('region', { name: 'Libras → português' })
+    const tablist = screen.getByRole('tablist', { name: 'Direção da tradução' })
+    const tabs = within(tablist).getAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Libras → português', 'Português → Libras'])
+
+    const signerTab = screen.getByRole('tab', { name: 'Libras → português' })
+    expect(signerTab).toHaveAttribute('aria-selected', 'true')
+    const signer = screen.getByRole('tabpanel', { name: 'Libras → português' })
+    expect(signerTab).toHaveAttribute('aria-controls', signer.id)
     expect(within(signer).getByRole('button', { name: 'Ligar a câmera' })).toBeInTheDocument()
 
-    const speaker = screen.getByRole('region', { name: 'Português → Libras' })
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Português → Libras' }))
+
+    const speaker = screen.getByRole('tabpanel', { name: 'Português → Libras' })
     expect(within(speaker).getByRole('textbox', { name: 'Frase em português' })).toBeInTheDocument()
+    expect(screen.queryByRole('tabpanel', { name: 'Libras → português' })).not.toBeInTheDocument()
+  })
+
+  describe('guias', () => {
+    it('só carrega o avatar quando a guia de português abre', async () => {
+      const avatar = new FakeSignAvatar()
+      const load = vi.spyOn(avatar, 'load')
+      render(<App avatar={avatar} camera={neverCamera} />)
+      expect(load).not.toHaveBeenCalled()
+
+      await userEvent.setup().click(screen.getByRole('tab', { name: 'Português → Libras' }))
+      expect(load).toHaveBeenCalled()
+    })
+
+    it('troca de guia pelo teclado: as setas movem o foco e Enter ativa', async () => {
+      const user = userEvent.setup()
+      render(<App avatar={new FakeSignAvatar()} camera={neverCamera} />)
+      const signerTab = screen.getByRole('tab', { name: 'Libras → português' })
+      const speakerTab = screen.getByRole('tab', { name: 'Português → Libras' })
+
+      // Só a guia selecionada entra na ordem do Tab.
+      expect(signerTab).toHaveAttribute('tabindex', '0')
+      expect(speakerTab).toHaveAttribute('tabindex', '-1')
+
+      act(() => signerTab.focus())
+      await user.keyboard('{ArrowRight}')
+      expect(speakerTab).toHaveFocus()
+      expect(signerTab).toHaveAttribute('aria-selected', 'true')
+
+      await user.keyboard('{Enter}')
+      expect(speakerTab).toHaveAttribute('aria-selected', 'true')
+      expect(speakerTab).toHaveAttribute('tabindex', '0')
+
+      await user.keyboard('{Home}')
+      expect(signerTab).toHaveFocus()
+      await user.keyboard('{End}')
+      expect(speakerTab).toHaveFocus()
+      await user.keyboard('{ArrowRight}')
+      expect(signerTab).toHaveFocus()
+      await user.keyboard(' ')
+      expect(signerTab).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('sair da guia de Libras desliga a câmera', async () => {
+      const user = userEvent.setup()
+      const track = { stop: vi.fn() }
+      const camera = { getUserMedia: vi.fn(async () => ({ getTracks: () => [track] }) as unknown as MediaStream) }
+      render(<App avatar={new FakeSignAvatar()} camera={camera} />)
+
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      await screen.findByRole('button', { name: 'Desligar a câmera' })
+
+      await user.click(screen.getByRole('tab', { name: 'Português → Libras' }))
+      expect(track.stop).toHaveBeenCalled()
+
+      await user.click(screen.getByRole('tab', { name: 'Libras → português' }))
+      expect(screen.getByRole('button', { name: 'Ligar a câmera' })).toBeInTheDocument()
+    })
+
+    it('a guia de português guarda a última frase ao trocar de guia', async () => {
+      const user = userEvent.setup()
+      render(<App avatar={new FakeSignAvatar()} camera={neverCamera} />)
+
+      await user.click(screen.getByRole('tab', { name: 'Português → Libras' }))
+      await user.type(screen.getByRole('textbox', { name: 'Frase em português' }), 'Bom dia{Enter}')
+
+      await user.click(screen.getByRole('tab', { name: 'Libras → português' }))
+      await user.click(screen.getByRole('tab', { name: 'Português → Libras' }))
+      expect(screen.getByRole('button', { name: 'Repetir a última frase' })).toBeEnabled()
+      expect(screen.getByText('Bom dia')).toBeInTheDocument()
+    })
+
+    it('esconde a janela do avatar fora da guia de português', async () => {
+      const user = userEvent.setup()
+      const root = document.documentElement
+      render(<App avatar={new FakeSignAvatar()} camera={neverCamera} />)
+      expect(root).toHaveAttribute('data-avatar-hidden')
+
+      await user.click(screen.getByRole('tab', { name: 'Português → Libras' }))
+      expect(root).not.toHaveAttribute('data-avatar-hidden')
+
+      setHash('#sobre')
+      expect(root).toHaveAttribute('data-avatar-hidden')
+    })
   })
 
   describe('Sobre e privacidade (R7)', () => {
@@ -38,10 +131,10 @@ describe('App', () => {
       setHash('#sobre')
       const title = screen.getByRole('heading', { level: 2, name: 'Sobre e privacidade' })
       expect(title).toHaveFocus()
-      expect(screen.queryByRole('region', { name: 'Libras → português' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
 
       setHash('')
-      expect(screen.getByRole('region', { name: 'Libras → português' })).toBeInTheDocument()
+      expect(screen.getByRole('tabpanel', { name: 'Libras → português' })).toBeInTheDocument()
     })
 
     it('diz o que fica e o que sai do aparelho', () => {

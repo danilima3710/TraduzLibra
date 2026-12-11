@@ -7,6 +7,8 @@ interface TextToSignProps {
   avatar: SignAvatar
   /** Reconhecimento de fala (R2). Sem ele, ou sem suporte no navegador, o microfone não aparece. */
   speech?: SpeechToText
+  /** Falso quando a guia está escondida: para de ouvir o microfone. Padrão: verdadeiro. */
+  active?: boolean
 }
 
 const SPEECH_ERRORS: Record<SpeechErrorKind, string> = {
@@ -30,11 +32,17 @@ const STATUS: Record<AvatarState, { icon: ReactNode; label: string }> = {
  * A fala vira texto editável no mesmo campo; nada vai ao avatar sem a pessoa enviar.
  * As ações são ícones com nome acessível; o estado do avatar aparece com ícone + cor + texto.
  */
-export function TextToSign({ avatar, speech }: TextToSignProps) {
+export function TextToSign({ avatar, speech, active = true }: TextToSignProps) {
   const state = useAvatarState(avatar)
   const [text, setText] = useState('')
   const [lastSent, setLastSent] = useState<string | null>(null)
   const dictation = useDictation(speech, setText)
+  const { listening, stop } = dictation
+
+  // Guia escondida: o microfone não fica ligado sem a pessoa ver.
+  useEffect(() => {
+    if (!active && listening) stop()
+  }, [active, listening, stop])
 
   useEffect(() => {
     avatar.load().catch(() => {

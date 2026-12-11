@@ -102,14 +102,28 @@ body {
  */
 .app {
   margin: 0 auto;
-  padding: 16px 16px calc(var(--avatar-h-mobile) + 24px);
+  padding: 16px 16px 32px;
   max-width: 1280px;
+}
+
+/* Só a guia Português → Libras mostra o avatar e reserva o lugar dele. */
+.app--avatar {
+  padding-bottom: calc(var(--avatar-h-mobile) + 24px);
 }
 
 @media (min-width: 768px) {
   .app {
-    padding: 28px calc(var(--avatar-w-desktop) + 32px) 32px 28px;
+    padding: 28px 28px 32px;
   }
+
+  .app--avatar {
+    padding-right: calc(var(--avatar-w-desktop) + 32px);
+  }
+}
+
+/* Fora da guia de português a janela do VLibras fica escondida, mas continua carregada. */
+:root[data-avatar-hidden] #vlibras-app-root {
+  visibility: hidden;
 }
 
 /* ---------- Cabeçalho ---------- */
@@ -212,14 +226,96 @@ body {
 
 .conversation {
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 
-@media (min-width: 1100px) {
-  .conversation {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
+/*
+ * Mesma largura com e sem o avatar (1280 - margens - coluna do avatar), para nada
+ * mudar de lugar ao trocar de guia.
+ */
+.app-header,
+.app > main {
+  max-width: 920px;
+}
+
+/* ---------- Guias da conversa ---------- */
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+
+.tab svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.tab:hover {
+  color: var(--text-h);
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+
+/* Selecionada: fundo em gradiente E sublinhado, não só cor. */
+.tab[aria-selected='true'] {
+  color: var(--primary-text);
+  background: var(--gradient);
+  box-shadow:
+    0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent),
+    inset 0 -3px 0 rgb(255 255 255 / 0.55);
+}
+
+.tab:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .tab {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.88rem;
   }
+}
+
+.panel-lead {
+  margin: 0 0 16px;
+  font-size: 0.98rem;
+  color: var(--muted);
+}
+
+[role='tabpanel'][hidden] {
+  display: none;
 }
 
 .panel {
@@ -260,11 +356,6 @@ body {
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 12%, transparent);
   border-radius: 12px;
-}
-
-.panel--signer .panel-title svg {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
 /* ---------- Sobre e privacidade ---------- */
@@ -407,6 +498,9 @@ body {
 .camera-frame {
   position: relative;
   aspect-ratio: 4 / 3;
+  /* No desktop largo, a câmera cabe na tela sem rolar. */
+  width: min(100%, calc(60svh * 4 / 3));
+  margin-inline: auto;
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
@@ -828,6 +922,7 @@ body {
   }
 
   .header-link,
+  .tab,
   .icon-button,
   .sign-card,
   .camera-frame,
