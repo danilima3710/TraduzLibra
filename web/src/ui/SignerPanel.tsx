@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { HandTracker } from '../hands/HandTracker'
 import { useHandTracking, type FrameScheduler } from '../hands/useHandTracking'
 import {
@@ -12,6 +12,7 @@ import {
 import type { SignClassifier } from '../recognition/SignClassifier'
 import { useCamera, type CameraDevices } from '../recognition/useCamera'
 import { useSignRecognition } from '../recognition/useSignRecognition'
+import type { TextToSpeech } from '../speech/TextToSpeech'
 import {
   AlertIcon,
   CameraIcon,
@@ -20,7 +21,10 @@ import {
   HandIcon,
   LoadingIcon,
   QuestionIcon,
+  RepeatIcon,
   SigningIcon,
+  SpeakerIcon,
+  SpeakerOffIcon,
   TrashIcon,
   XIcon,
 } from './icons'
@@ -32,6 +36,8 @@ interface SignerPanelProps {
   handTracker?: HandTracker
   /** Modelo de sinais. Sem ele, o app só encontra as mãos. */
   signClassifier?: SignClassifier
+  /** Voz para falar os sinais reconhecidos (R9). Sem ela, ou sem suporte no navegador, só texto. */
+  voice?: TextToSpeech
   /** Só para testes: controla quando cada quadro é processado. */
   scheduleFrame?: FrameScheduler
 }
@@ -69,6 +75,7 @@ export function SignerPanel({
   devices = navigator.mediaDevices,
   handTracker,
   signClassifier,
+  voice,
   scheduleFrame,
 }: SignerPanelProps) {
   const [state, dispatch] = useReducer(recognitionReducer, initialRecognitionState)
@@ -89,6 +96,32 @@ export function SignerPanel({
     schedule: scheduleFrame,
     onFrame: recognition.onFrame,
   })
+
+  // R9: fala cada sinal novo. Ligar a voz não fala os sinais que já estavam na lista.
+  const canSpeak = voice?.supported ?? false
+  const [speaking, setSpeaking] = useState(canSpeak)
+  const lastSpoken = useRef(0)
+  useEffect(() => {
+    const fresh = state.signs.filter((s) => s.id > lastSpoken.current)
+    if (!fresh.length) return
+    lastSpoken.current = fresh[fresh.length - 1].id
+    if (speaking) for (const sign of fresh) voice?.speak(sign.label)
+  }, [state.signs, speaking, voice])
+
+  // Para de falar ao desligar a câmera e ao sair da tela.
+  useEffect(() => {
+    if (!live) voice?.cancel()
+  }, [live, voice])
+  useEffect(() => () => voice?.cancel(), [voice])
+
+  const toggleVoice = () => {
+    if (speaking) voice?.cancel()
+    setSpeaking(!speaking)
+  }
+  const speakAll = () => {
+    voice?.cancel()
+    voice?.speak(state.signs.map((s) => s.label).join(', '))
+  }
 
   // R5: avisar também pelo toque quando não entendeu.
   useEffect(() => {
@@ -167,6 +200,28 @@ export function SignerPanel({
         >
           <TrashIcon />
         </button>
+        {canSpeak && (
+          <>
+            <button
+              type="button"
+              className={`icon-button${speaking ? ' icon-button--active' : ''}`}
+              onClick={toggleVoice}
+              aria-label={speaking ? 'Desligar a voz' : 'Ligar a voz'}
+              aria-pressed={speaking}
+            >
+              {speaking ? <SpeakerIcon /> : <SpeakerOffIcon />}
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={speakAll}
+              aria-label="Ouvir os sinais de novo"
+              disabled={state.signs.length === 0}
+            >
+              <RepeatIcon />
+            </button>
+          </>
+        )}
       </div>
 
       {state.signs.length > 0 ? (

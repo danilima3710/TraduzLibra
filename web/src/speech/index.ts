@@ -1,4 +1,7 @@
 export type { SpeechErrorKind, SpeechHandlers, SpeechToText } from './SpeechToText'
+export type { TextToSpeech } from './TextToSpeech'
 export { WebSpeechToText } from './WebSpeechToText'
+export { WebTextToSpeech } from './WebTextToSpeech'
 export { FakeSpeechToText } from './FakeSpeechToText'
+export { FakeTextToSpeech } from './FakeTextToSpeech'
 export { useDictation } from './useDictation'

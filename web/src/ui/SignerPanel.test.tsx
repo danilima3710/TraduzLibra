@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeHandTracker } from '../hands/FakeHandTracker'
 import { FakeSignClassifier } from '../recognition/FakeSignClassifier'
 import type { RecognitionEvent } from '../recognition/recognitionMachine'
+import { FakeTextToSpeech } from '../speech/FakeTextToSpeech'
 import { SignerPanel } from './SignerPanel'
 
 function fakeStream() {
@@ -288,6 +289,60 @@ describe('SignerPanel', () => {
 
       await user.click(screen.getByRole('button', { name: 'Limpar os sinais reconhecidos' }))
       expect(screen.queryByRole('list', { name: 'Sinais reconhecidos' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('voz dos sinais (R9)', () => {
+    async function liveWithVoice(voice: FakeTextToSpeech) {
+      const user = userEvent.setup()
+      const { track, stream } = fakeStream()
+      render(<SignerPanel devices={devicesResolving(stream)} voice={voice} />)
+      await user.click(screen.getByRole('button', { name: 'Ligar a câmera' }))
+      await screen.findByText('Pronto')
+      return { user, track }
+    }
+
+    it('fala cada sinal reconhecido, uma vez', async () => {
+      const voice = new FakeTextToSpeech()
+      await liveWithVoice(voice)
+      expect(screen.getByRole('button', { name: 'Desligar a voz' })).toHaveAttribute('aria-pressed', 'true')
+
+      emit({ type: 'sign/recognized', label: 'banco' }, { type: 'sign/recognized', label: 'maçã' })
+      expect(voice.spoken).toEqual(['banco', 'maçã'])
+    })
+
+    it('com a voz desligada não fala, e ligar de novo não fala os sinais antigos', async () => {
+      const voice = new FakeTextToSpeech()
+      const { user } = await liveWithVoice(voice)
+      await user.click(screen.getByRole('button', { name: 'Desligar a voz' }))
+      emit({ type: 'sign/recognized', label: 'banco' })
+      expect(voice.spoken).toEqual([])
+
+      await user.click(screen.getByRole('button', { name: 'Ligar a voz' }))
+      expect(voice.spoken).toEqual([])
+      emit({ type: 'sign/recognized', label: 'sapo' })
+      expect(voice.spoken).toEqual(['sapo'])
+    })
+
+    it('ouve a lista de novo e para de falar ao desligar a câmera', async () => {
+      const voice = new FakeTextToSpeech()
+      const { user } = await liveWithVoice(voice)
+      const again = screen.getByRole('button', { name: 'Ouvir os sinais de novo' })
+      expect(again).toBeDisabled()
+
+      emit({ type: 'sign/recognized', label: 'banco' }, { type: 'sign/recognized', label: 'sapo' })
+      await user.click(again)
+      expect(voice.spoken.at(-1)).toBe('banco, sapo')
+
+      const cancels = voice.cancelCalls
+      await user.click(screen.getByRole('button', { name: 'Desligar a câmera' }))
+      expect(voice.cancelCalls).toBeGreaterThan(cancels)
+    })
+
+    it('sem voz no navegador, os botões de voz não aparecem', async () => {
+      await liveWithVoice(new FakeTextToSpeech({ supported: false }))
+      expect(screen.queryByRole('button', { name: /voz/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Ouvir os sinais de novo' })).not.toBeInTheDocument()
     })
   })
 })

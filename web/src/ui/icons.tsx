@@ -147,6 +147,15 @@ export const SpeakerIcon = () => (
   </Icon>
 )
 
+/** Alto-falante cortado: voz desligada. */
+export const SpeakerOffIcon = () => (
+  <Icon>
+    <path d="M11 5 6 9H2v6h4l5 4V5z" />
+    <path d="m22 9-6 6" />
+    <path d="m16 9 6 6" />
+  </Icon>
+)
+
 /** "i" em círculo: sobre e privacidade. */
 export const InfoIcon = () => (
   <Icon>

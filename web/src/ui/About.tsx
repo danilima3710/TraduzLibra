@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CameraIcon, CloudUpIcon, DownloadIcon, MicIcon, SendIcon, ShieldIcon } from './icons'
+import { CameraIcon, CloudUpIcon, DownloadIcon, MicIcon, SendIcon, ShieldIcon, SpeakerIcon } from './icons'
 
 const REPO = 'https://github.com/danilima3710/TraduzLibra'
 
@@ -52,6 +52,10 @@ export function About() {
           <Item icon={<MicIcon />} title="Sua voz, se usar o microfone">
             Quem reconhece a fala é o navegador. No Chrome e no Edge, o áudio vai para servidores do Google ou da
             Microsoft. O TraduzLibra só recebe o texto.
+          </Item>
+          <Item icon={<SpeakerIcon />} title="Palavras faladas em voz alta">
+            Quem fala os sinais reconhecidos é o navegador. O app prefere uma voz instalada no aparelho; se só houver
+            vozes online (como algumas do Chrome), as palavras vão para o servidor dessa voz. Dá para desligar a voz.
           </Item>
         </ul>
       </section>
