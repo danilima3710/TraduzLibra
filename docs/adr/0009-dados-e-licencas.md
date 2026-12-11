@@ -48,3 +48,10 @@ Regras operacionais:
 | Pouco úteis para conversa | Sapo, América |
 
 Isso confirma a consequência já registrada: a base prova a técnica, mas não sustenta uma conversa cotidiana. O roteiro de teste da #32 será montado com perguntas e respostas curtas (por exemplo, "Onde fica o banheiro?" → Banheiro + Esquina; "Tem medo de vacina?" → Medo + Vacina), sinal a sinal, e o README precisa dizer claramente que o vocabulário é de demonstração.
+
+## Notas (2026-12-11, #50): gravações próprias
+
+- **Termo e protocolo:** em [`docs/gravacao/`](../gravacao/).
+- **O que se grava:** só pontos do corpo, sem vídeo (ADR-0011).
+- **Onde fica:** `ml/data/gravacoes/<código>/`, fora do git. Nomes e termos assinados ficam separados dos pontos.
+- **Uso:** o termo tem três opções independentes (medir, treinar, publicar), e o padrão é só medir. Um arquivo só entra no treino do modelo publicado se a pessoa marcou "treinar".

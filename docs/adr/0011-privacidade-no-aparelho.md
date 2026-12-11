@@ -37,3 +37,14 @@ R7: o vídeo é processado no aparelho e não é gravado nem enviado. Uma promes
 - (+) R7 é verificável por qualquer pessoa: aba de rede do navegador + revisão do código.
 - (−) Sem telemetria, os erros reais de uso só aparecem nos testes guiados — aceitável para o P0.
 - (−) A CSP precisa ser revisada a cada integração nova (VLibras, MediaPipe via CDN ou local, API do P1). Preferir servir MediaPipe e ONNX Runtime **do próprio site** para reduzir domínios liberados e preparar o uso offline.
+
+## Notas (2026-12-11, #50): modo de gravação
+
+A fase 3 precisa gravar sequências de pessoas fora da base (ADR-0010). Para isso, o app ganha um **modo de gravação** (#51) que é uma exceção controlada à regra "nenhum ponto é salvo":
+
+- **Tela separada,** fora do fluxo de conversa. Ela não aparece na navegação principal e só é aberta pelo responsável pela gravação.
+- **Termo antes:** a câmera só liga depois de confirmar que o [termo de consentimento](../gravacao/termo-de-consentimento.md) foi assinado.
+- **Só pontos, nunca vídeo:** são salvos os mesmos pontos que o reconhecimento já usa (mãos, lateralidade e pose), com o tempo de cada quadro.
+- **Só por download local:** o arquivo sai pelo botão de baixar do navegador. Nada vai para a rede, e a CSP continua igual.
+
+O fluxo de conversa segue sem salvar nada. Protocolo completo em [`docs/gravacao/protocolo.md`](../gravacao/protocolo.md).
