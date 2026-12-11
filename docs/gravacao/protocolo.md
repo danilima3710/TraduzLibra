@@ -17,7 +17,7 @@ Fase 3 (#12): o conjunto de teste do app ([ADR-0010](../adr/0010-avaliacao-por-p
 
 ## Roteiro (cerca de 30 min por pessoa)
 
-O modo de gravação do app (#51) sorteia o roteiro e mostra uma sequência por vez. Cada pessoa grava:
+O modo de gravação do app (#51) fica em **`/TraduzLibra/#gravar`** (fora da navegação). Ele pede o código da pessoa, o aparelho e as opções do termo antes de ligar a câmera, sorteia o roteiro e mostra um item por vez: **Começar** e **Terminar** marcam cada tomada, e **Baixar arquivo** salva o `.json` no aparelho. Cada pessoa grava:
 
 | Bloco | O que é | Quantidade |
 | --- | --- | --- |

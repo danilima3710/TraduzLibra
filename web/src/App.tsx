@@ -5,7 +5,8 @@ import type { SignClassifier } from './recognition/SignClassifier'
 import type { CameraDevices } from './recognition/useCamera'
 import type { SpeechToText } from './speech'
 import { About } from './ui/About'
-import { BackIcon, HandIcon, InfoIcon, SpeakerIcon } from './ui/icons'
+import { BackIcon, CameraIcon, HandIcon, InfoIcon, SpeakerIcon } from './ui/icons'
+import { RecordingPanel } from './ui/RecordingPanel'
 import { SignerPanel } from './ui/SignerPanel'
 import { TextToSign } from './ui/TextToSign'
 import { useHashView } from './useHashView'
@@ -49,6 +50,7 @@ const TABS: Record<Side, { icon: ReactNode; label: string; lead: string }> = {
  * reserva o lugar dele (coluna à direita no desktop, rodapé no celular).
  *
  * "Sobre e privacidade" (`#sobre`) substitui a conversa e também desliga a câmera.
+ * "Gravar sequências" (`#gravar`, fora da navegação) é o modo de gravação da fase 3 (#51).
  */
 export default function App({ avatar, speech, camera, handTracker, signClassifier }: AppProps) {
   const view = useHashView()
@@ -123,7 +125,17 @@ export default function App({ avatar, speech, camera, handTracker, signClassifie
         )}
       </header>
 
-      {view === 'about' ? (
+      {view === 'record' ? (
+        <main aria-labelledby="record-title">
+          <section className="panel">
+            <h2 id="record-title" className="panel-title" ref={heading} tabIndex={-1}>
+              <CameraIcon />
+              <span>Gravar sequências</span>
+            </h2>
+            <RecordingPanel devices={camera} handTracker={handTracker} />
+          </section>
+        </main>
+      ) : view === 'about' ? (
         <main aria-labelledby="about-title">
           <section className="panel">
             <h2 id="about-title" className="panel-title" ref={heading} tabIndex={-1}>

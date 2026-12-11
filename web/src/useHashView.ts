@@ -1,15 +1,17 @@
 import { useSyncExternalStore } from 'react'
 
-export type View = 'conversation' | 'about'
+export type View = 'conversation' | 'about' | 'record'
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('hashchange', onChange)
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-const read = (): View => (window.location.hash === '#sobre' ? 'about' : 'conversation')
+const VIEWS: Record<string, View> = { '#sobre': 'about', '#gravar': 'record' }
 
-/** Tela atual pelo hash (`#sobre`), para o link ser compartilhável e o "voltar" do navegador funcionar. */
+const read = (): View => VIEWS[window.location.hash] ?? 'conversation'
+
+/** Tela atual pelo hash (`#sobre`, `#gravar`), para o link ser compartilhável e o "voltar" do navegador funcionar. */
 export function useHashView(): View {
   return useSyncExternalStore(subscribe, read, () => 'conversation')
 }

@@ -173,4 +173,17 @@ describe('App', () => {
       expect(track.stop).toHaveBeenCalled()
     })
   })
+
+  describe('Gravar sequências (#51)', () => {
+    it('abre só pelo endereço #gravar, fora da navegação, e pede o termo antes da câmera', () => {
+      render(<App avatar={new FakeSignAvatar()} camera={neverCamera} />)
+      expect(screen.queryByRole('link', { name: /Gravar/ })).not.toBeInTheDocument()
+
+      setHash('#gravar')
+      expect(screen.getByRole('heading', { level: 2, name: 'Gravar sequências' })).toHaveFocus()
+      expect(screen.getByRole('form', { name: 'Antes de gravar' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Ligar a câmera' })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Voltar para a conversa' })).toBeInTheDocument()
+    })
+  })
 })
