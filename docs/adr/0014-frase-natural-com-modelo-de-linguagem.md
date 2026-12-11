@@ -1,6 +1,6 @@
 # ADR-0014 — Frase natural: backend Spring Boot com modelo de linguagem
 
-- **Status:** Proposto
+- **Status:** Aceito (2026-12-11)
 - **Data:** 2026-12-11
 - **Requisitos:** R8 · R6, R7 · Épico [#13](https://github.com/danilima3710/TraduzLibra/issues/13)
 - **Relacionados:** [ADR-0001](0001-app-web-sem-backend-no-p0.md) (backend só no P1), [ADR-0011](0011-privacidade-no-aparelho.md) (o que sai do aparelho), [ADR-0013](0013-escalar-o-vocabulario.md) (etapa C, glosas)
@@ -26,7 +26,7 @@ O que pesa na escolha:
 | **C. Backend Spring Boot + API de modelo de linguagem** | O app manda os ids dos sinais; o backend monta o pedido e devolve a frase | Boa, inclusive fora dos padrões | Por chamada (estimativa abaixo) + hospedagem | Sai a lista de sinais | Médio; backend novo, deploy, segredos |
 | **D. Função serverless (Cloudflare Workers, Vercel) + API** | Igual à C, sem servidor Java | Igual à C | Parecido, às vezes menor | Igual à C | Baixo, mas foge da vitrine Spring Boot do PRD |
 
-## Decisão (proposta)
+## Decisão
 
 **Opção C, com a A como base garantida.**
 
@@ -78,7 +78,15 @@ O pedido é curto demais para o cache de prompt da API valer a pena; o cache por
 
 ### Hospedagem
 
-Um contêiner pequeno que hiberna sem uso, por exemplo **Google Cloud Run** ou **Render**. Os planos gratuitos desses serviços costumam cobrir uma demonstração; os limites atuais devem ser conferidos na hora do deploy. Hibernar implica um primeiro pedido lento (alguns segundos para o Java subir), coberto pela queda para "só sinais". Se isso incomodar, a alternativa é compilar com GraalVM (imagem nativa, sobe em menos de 1 s).
+**Render, plano Free**, com o backend num contêiner Docker. Não pede cartão e dá 750 horas por mês; o serviço parado não gasta horas ([render.com/docs/free](https://render.com/docs/free), conferido em 2026-12-11).
+
+- **Hiberna após 15 min sem pedidos** e leva até ~1 min para acordar, somado à subida do Java. Para esconder isso:
+  - o app manda um `GET /api/saude` quando a câmera liga, para o backend acordar enquanto a pessoa começa a sinalizar;
+  - até a resposta chegar, mostra só os sinais.
+- **Disco temporário:** nada é gravado em disco, e o cache em memória se perde ao dormir, o que é aceitável.
+- **Descartados:**
+  - **Vercel:** não tem runtime Java nas funções e exigiria reescrever o backend em TypeScript;
+  - **Google Cloud Run:** acorda mais rápido, mas exige conta de faturamento com cartão. Fica como plano B se a espera no Render incomodar, junto com a imagem nativa GraalVM, que sobe em menos de 1 s.
 
 ### Privacidade e segurança
 
@@ -108,13 +116,14 @@ Um contêiner pequeno que hiberna sem uso, por exemplo **Google Cloud Run** ou *
 
 1. `backend/`: Spring Boot com `POST /api/frase`, validação contra o vocabulário, `FraseGenerator` falso e testes; CI próprio (`backend/**`).
 2. Integração com o modelo de linguagem, saída estruturada, cache por sequência, limites e teto de gasto.
-3. Deploy (Cloud Run ou Render), CORS, CSP e tela "Sobre".
+3. Deploy no Render, `/api/saude` para acordar, CORS, CSP e tela "Sobre".
 4. Front: frase sugerida acima dos cartões, queda para só sinais, interruptor e voz da frase.
 5. Conjunto de teste de frases com revisão de quem sabe Libras e relatório da medição.
 
-## Decisões para quem revisa
+## Revisão (2026-12-11)
 
-- **Aceitar a opção C** (backend + modelo de linguagem) ou ficar na **A** (regras no navegador, sem custo e sem nada saindo) por enquanto.
-- **Provedor e teto de gasto:** Claude Haiku 5.5 com teto de US$ 5/mês, ou outro.
-- **Hospedagem:** Cloud Run, Render ou outra.
-- **Padrão do interruptor "Formar frases":** ligado (com aviso na primeira vez) ou desligado.
+Aceito pelo dono do projeto:
+- **Abordagem:** opção C, backend Spring Boot.
+- **Modelo de linguagem:** Claude Haiku 5.5, com teto de gasto de US$ 5/mês na API. A API é paga por uso, com créditos comprados antes; a hospedagem é gratuita.
+- **Hospedagem:** Render, plano Free.
+- **Interruptor "Formar frases":** começa **ligado**, com um aviso na primeira vez que a frase aparece dizendo o que sai do aparelho e como desligar. Pode ser revisto no teste com quem sabe Libras.
