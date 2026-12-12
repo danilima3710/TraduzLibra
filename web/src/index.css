@@ -1048,6 +1048,7 @@ body {
 
 .field input[type='checkbox'],
 .field input[type='radio'] {
+  flex: none;
   width: 1.2rem;
   height: 1.2rem;
   margin-top: 0.1rem;
@@ -1210,4 +1211,150 @@ body {
 
 .recording .signer-actions {
   flex-wrap: wrap;
+}
+
+/* Ensinar sinais (ADR-0015): página separada, ensinar.html. */
+.teach {
+  max-width: 820px;
+}
+
+button.header-link {
+  padding: 0 18px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.teach .panel,
+.teach-step {
+  display: grid;
+  gap: 1rem;
+}
+
+.teach-step > *,
+.teach-term > * {
+  margin: 0;
+  min-width: 0;
+}
+
+.teach-step h2 {
+  color: var(--text-h);
+}
+
+.teach-step h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.teach-step > .primary-button {
+  justify-self: start;
+}
+
+.teach-note {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.teach-note svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--primary);
+}
+
+.teach-note--ok svg {
+  color: var(--ok);
+}
+
+.teach-error {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  color: var(--error);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-sm);
+}
+
+.teach-term {
+  display: grid;
+  gap: 0.8rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.teach-term h3 {
+  margin-top: 0.8rem;
+  color: var(--text-h);
+}
+
+.teach-term a {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+
+.teach-term :is(ul, ol) {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.3rem;
+}
+
+.teach-term table {
+  width: 100%;
+  font-size: 0.92rem;
+  border-collapse: collapse;
+}
+
+.teach-term :is(th, td) {
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+/* No celular, cada linha da tabela vira um bloco, com o título da coluna ao lado. */
+@media (max-width: 600px) {
+  .teach-term thead {
+    display: none;
+  }
+
+  .teach-term :is(table, tbody, tr, td) {
+    display: block;
+  }
+
+  .teach-term tr {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .teach-term td {
+    padding: 0.15rem 0;
+    border: 0;
+  }
+
+  .teach-term td:not(:first-child)::before {
+    font-weight: 600;
+    content: attr(data-label) ': ';
+  }
+}
+
+.teach-version {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.teach-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2rem;
+}
+
+.teach-facts dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.teach-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-h);
 }

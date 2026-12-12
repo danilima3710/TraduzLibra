@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CSP_DIRECTIVES, backendOrigin, buildCsp, cspDirectives, injectCspMeta } from '../csp'
+import { CSP_DIRECTIVES, backendOrigin, buildCsp, cspDirectives, injectCspMeta, pageCsp, teachingCspDirectives } from '../csp'
 import { HAND_MODEL_URL, MEDIAPIPE_WASM_URL, ONNXRUNTIME_WASM_URL, POSE_MODEL_URL } from './hands/assets'
 import { VLIBRAS_DEFAULT_PATH } from './avatar'
 
@@ -33,6 +33,23 @@ describe('CSP (ADR-0011)', () => {
     expect(com['script-src']).toEqual(CSP_DIRECTIVES['script-src'])
     expect(backendOrigin('http://localhost:8080')).toBe('http://localhost:8080')
     expect(() => backendOrigin('http://traduzlibra-backend.onrender.com')).toThrow(/HTTPS/)
+  })
+
+  it('ensinar (ADR-0015): só a página ensinar.html libera o Supabase, e sem o VLibras', () => {
+    const env = { fraseApiUrl: 'https://frase.exemplo.test', supabaseUrl: 'https://projeto.supabase.co' }
+    expect(pageCsp('/index.html', env)).toBe(buildCsp(cspDirectives(env.fraseApiUrl)))
+    expect(pageCsp('/index.html', env)).not.toContain('supabase')
+    expect(pageCsp('/spikes/mediapipe.html', env)).not.toContain('supabase')
+
+    const teach = teachingCspDirectives(env.supabaseUrl)
+    expect(teach['connect-src']).toContain('https://projeto.supabase.co')
+    expect(teach['script-src']).not.toContain('https://projeto.supabase.co')
+    expect(pageCsp('/ensinar.html', env)).not.toMatch(/vlibras|frase/)
+    expect(pageCsp('/ensinar.html', env)).not.toMatch(/'unsafe-(eval|inline)'/)
+    for (const url of [HAND_MODEL_URL, POSE_MODEL_URL, MEDIAPIPE_WASM_URL]) {
+      expect(teach['connect-src']).toContain(origin(url))
+    }
+    expect(pageCsp('/ensinar.html', {})).not.toContain('supabase')
   })
 
   it('não permite eval de JS nem plugins', () => {

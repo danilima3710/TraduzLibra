@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'web/**'
+      - 'docs/gravacao/termo-ensinar-sinais.md'
+      - 'supabase/migrations/**'
       - '.github/workflows/web.yml'
   push:
     branches: [main]
     paths:
       - 'web/**'
+      - 'docs/gravacao/termo-ensinar-sinais.md'
+      - 'supabase/migrations/**'
       - '.github/workflows/web.yml'
   workflow_dispatch:
 
@@ -43,6 +47,9 @@ jobs:
         env:
           # Endereço do backend da frase natural (ADR-0014). Variável do repositório, vazia até o deploy no Render.
           VITE_FRASE_API_URL: ${{ vars.FRASE_API_URL }}
+          # Página de ensinar sinais (ADR-0015). Valores públicos: quem protege são as regras do banco.
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Guardar o site para o deploy
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
