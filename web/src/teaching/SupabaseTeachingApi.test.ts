@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SupabaseTeachingApi, returnError, toTeachingError } from './SupabaseTeachingApi'
+import type { TakeFile } from './takeFile'
 
 const PAGE = 'https://site.exemplo.test/TraduzLibra/ensinar.html'
 const URL_ = 'https://projeto.exemplo.test'
@@ -63,6 +64,39 @@ describe('SupabaseTeachingApi', () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       versao: 'ensinar-1', maior_de_idade: true, treinar: true, medir: false, publicar: true,
     })
+  })
+
+  it('envia a gravação comprimida e lê de volta, mesmo com o base64 quebrado em linhas', async () => {
+    const api = new SupabaseTeachingApi(URL_, 'chave', PAGE)
+    const take: TakeFile = {
+      format: 'traduzlibra-gravacao', version: 2, word: 'MAÇÃ', device: 'celular', appVersion: 'x',
+      durationMs: 4000, poseIndices: [0, 11, 12, 13, 14, 15, 16], frames: [],
+    }
+    fetchMock.mockResolvedValueOnce(json('id'))
+    await api.sendTake(take)
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
+    expect(body).toMatchObject({ palavra: 'MAÇÃ', aparelho: 'celular', duracao_ms: 4000 })
+    expect(atob(body.dados_base64).startsWith('\x1f\x8b')).toBe(true)
+
+    fetchMock.mockResolvedValueOnce(json(body.dados_base64.replace(/(.{76})/g, '$1\n')))
+    expect(JSON.parse(await api.downloadTake('id'))).toEqual(take)
+  })
+
+  it('lista e apaga só as próprias gravações, mesmo para quem revisa as dos outros', async () => {
+    const api = new SupabaseTeachingApi(URL_, 'chave', PAGE)
+    fetchMock.mockResolvedValueOnce(json([{ codigo: 'P102', papel: 'revisor', aceitou_termo: true }]))
+    await api.enter()
+    const url = (i: number) => new URL(String(fetchMock.mock.calls[i][0]))
+
+    fetchMock.mockResolvedValueOnce(json([{ id: 'eu' }])).mockResolvedValueOnce(json([]))
+    expect(await api.takes()).toEqual([])
+    expect(url(1).searchParams.get('codigo')).toBe('eq.P102')
+    expect(url(2).searchParams.get('pessoa')).toBe('eq.eu')
+
+    fetchMock.mockResolvedValueOnce(json([{ id: 'eu' }])).mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await api.deleteAllTakes()
+    expect(fetchMock.mock.calls[4][1]?.method).toBe('DELETE')
+    expect(url(4).searchParams.get('pessoa')).toBe('eq.eu')
   })
 
   it('não deixa a sessão no localStorage, que a página da conversa divide', async () => {

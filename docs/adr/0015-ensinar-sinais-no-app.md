@@ -144,3 +144,11 @@ As etapas 1 a 5 podem ser testadas só com o dono do projeto. **Ninguém mais é
 - **Códigos a partir de P101.** P01 a P99 ficam para as sessões presenciais. Sem essa separação, duas pessoas com o mesmo código se misturariam na avaliação por pessoa.
 - **Conta desativada** pelo administrador não grava nem revisa, mas ainda pode ver, apagar e retirar o que é seu.
 - **Limite de 1.000 gravações por pessoa** e 1 MB por gravação, para uma conta só não encher o banco.
+
+## Notas de implementação (2026-12-12, #81)
+
+- **Formato v2** descrito em `web/src/teaching/takeFile.ts`: uma palavra por arquivo, 7 pontos da pose e a lista deles. O código da pessoa não vai dentro do arquivo; fica no banco.
+- **Tempo fixo, sem botão de terminar.** A pessoa está a 1,5 m da tela, e andar até ela entraria na gravação. São 5 s de contagem, 4 s para um sinal (ajustável de 3 a 8), 5 s para um gesto e 10 s de repouso.
+- **O app escolhe a ordem** (`plan.ts`): pede o que está mais longe da meta e não repete a última palavra enquanto houver outra. Os 5 sinais atuais saem do código da pessoa, e 4 códigos seguidos cobrem os 20.
+- **Aviso de gravação ruim** antes de enviar: mãos ausentes, corpo fora do quadro ou menos de 10 quadros por segundo. É só um aviso; quem decide é a pessoa e, depois, o revisor.
+- **Baixar, apagar e retirar** também valem para quem foi desativado ou não aceitou uma versão nova do termo.

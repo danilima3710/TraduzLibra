@@ -201,6 +201,39 @@ test('revisor vê gravações pelo código, sem e-mail nem aceites, e não apaga
 
 // Revisão
 
+test('as consultas da tela de ensinar funcionam para cada papel e para quem foi desativado', isolado(async () => {
+  // As mesmas colunas e filtros de web/src/teaching/SupabaseTeachingApi.ts.
+  const suas = (quem) =>
+    como(
+      quem,
+      `select id, palavra, situacao, motivo, duracao_ms, criada_em from public.tomadas
+       where pessoa = $1 order by criada_em desc`,
+      [quem.id],
+    )
+  for (const papel of ['gravador', 'revisor', 'administrador']) {
+    const p = await pessoa(papel)
+    await enviar(p)
+    await enviar(p)
+    assert.deepEqual(await como(p, 'select id from public.pessoas where codigo = $1', [p.codigo]), [{ id: p.id }])
+    const palavras = await como(p, 'select id, tipo, pt, variante, descricao, aberta from public.palavras order by id')
+    assert.ok(palavras.length >= 26)
+    const escolhas = await como(
+      p,
+      `select maior_de_idade, treinar, medir, publicar from public.consentimentos
+       where pessoa = $1 order by id desc limit 1`,
+      [p.id],
+    )
+    assert.deepEqual(escolhas, [{ maior_de_idade: true, treinar: true, medir: false, publicar: false }])
+    assert.equal((await suas(p)).length, 2)
+
+    await db.query('update public.pessoas set ativa = false where id = $1', [p.id])
+    assert.deepEqual(await como(p, 'select id from public.pessoas limit 2'), [{ id: p.id }])
+    assert.deepEqual(await como(p, 'select id from public.palavras'), [])
+    await como(p, 'delete from public.tomadas where pessoa = $1', [p.id])
+    assert.deepEqual(await suas(p), [])
+  }
+}))
+
 test('gravador não revisa, e ninguém revisa a própria gravação', isolado(async () => {
   const [a, b] = [await pessoa('gravador'), await pessoa('gravador')]
   await assert.rejects(revisar(b, await enviar(a), 'aprovada'), NEGADO)
