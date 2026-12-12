@@ -1,0 +1,54 @@
+name: supabase
+
+# Tabelas e regras de acesso da tela "Ensinar sinais" (ADR-0015). Roda também quando o
+# vocabulário publicado muda, porque os sinais atuais fazem parte das palavras iniciais.
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'web/public/models/*/model.json'
+      - '.github/workflows/supabase.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'web/public/models/*/model.json'
+      - '.github/workflows/supabase.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Regras de acesso
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: supabase/package-lock.json
+
+      - name: Instalar
+        working-directory: supabase
+        run: npm ci
+
+      - name: Testes no PGlite
+        working-directory: supabase
+        run: npm test
+
+      - name: Subir o Postgres do Supabase com a migração
+        run: npx --yes supabase@3.6.0 db start
+
+      - name: Testes no Postgres do Supabase
+        working-directory: supabase
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: npm test

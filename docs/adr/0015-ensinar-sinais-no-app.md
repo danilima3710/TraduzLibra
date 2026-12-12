@@ -137,3 +137,10 @@ Movimentos ligados a uma conta são dados pessoais, e podem identificar alguém 
 6. **`ml/`:** exportação, formato v2, retirada, treino com as palavras novas e relatório.
 
 As etapas 1 a 5 podem ser testadas só com o dono do projeto. **Ninguém mais é convidado antes de o termo novo estar pronto.**
+
+## Notas de implementação (2026-12-12, #79)
+
+- **Os pontos ficam no banco, não no armazenamento de arquivos.** O Supabase não permite apagar arquivos por SQL, então uma retirada interrompida no meio deixaria gravações sem dono. No banco, apagar a gravação ou retirar o consentimento é uma transação só. O limite passa a ser o de 500 MB do banco, cerca de 10 mil tomadas de 50 KB.
+- **Códigos a partir de P101.** P01 a P99 ficam para as sessões presenciais. Sem essa separação, duas pessoas com o mesmo código se misturariam na avaliação por pessoa.
+- **Conta desativada** pelo administrador não grava nem revisa, mas ainda pode ver, apagar e retirar o que é seu.
+- **Limite de 1.000 gravações por pessoa** e 1 MB por gravação, para uma conta só não encher o banco.
