@@ -1,6 +1,6 @@
 # ADR-0008 — Contrato versionado entre o treino e o app
 
-- **Status:** Proposto
+- **Status:** Aceito (2026-12-11): implementado no export do `ml/` (#30) e no app (`web/src/recognition/contract.ts`, #31), com teste de paridade no CI do `web/`
 - **Data:** 2026-12-08
 - **Requisitos:** R3, R4, R5
 
