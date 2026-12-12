@@ -1,6 +1,6 @@
 # ADR-0015 — Ensinar sinais no app: login por convite e gravação de movimentos
 
-- **Status:** Proposto
+- **Status:** Aceito (2026-12-12)
 - **Data:** 2026-12-12
 - **Requisitos:** R10 · R3, R7 · Épico [#13](https://github.com/danilima3710/TraduzLibra/issues/13)
 - **Relacionados:** [ADR-0009](0009-dados-e-licencas.md) (gravações próprias), [ADR-0010](0010-avaliacao-por-pessoa-nao-vista.md) (avaliação), [ADR-0011](0011-privacidade-no-aparelho.md) (o que sai do aparelho), [ADR-0013](0013-escalar-o-vocabulario.md) (etapa A)
@@ -127,7 +127,7 @@ Movimentos ligados a uma conta são dados pessoais, e podem identificar alguém 
 - (−) Continua dependendo de pessoas: sem quem saiba Libras para descrever as variantes e revisar (#14), a tela recolhe dados que não podem ser usados.
 - (−) O treino continua manual, no computador do administrador.
 
-## Plano de implementação (issues a abrir, se aceito)
+## Plano de implementação (issues no épico #13)
 
 1. **Termo e privacidade:** termo novo, notas nos ADR-0009 e 0011, protocolo e tela "Sobre".
 2. **Banco:** projeto no Supabase, tabelas, regras de acesso e testes das regras, com as migrações em `supabase/`.
