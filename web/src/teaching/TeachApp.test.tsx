@@ -62,8 +62,8 @@ describe('TeachApp', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /treinar/ }))
     await userEvent.click(accept())
 
-    expect(await screen.findByRole('heading', { name: 'Tudo pronto' })).toHaveFocus()
-    expect(screen.getByText('P101')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Área de quem ensina' })).toHaveFocus()
+    expect(screen.getByText('P101 · Gravador')).toBeInTheDocument()
     expect(api.accepted).toEqual([
       { version: 'ensinar-1', choices: { adult: true, train: true, measure: true, publish: false } },
     ])
@@ -83,9 +83,34 @@ describe('TeachApp', () => {
   it('quem já aceitou vai direto para o início e pode sair', async () => {
     const api = new FakeTeachingApi({ session: true, person: { acceptedTerm: true, role: 'administrador' } })
     open(api)
-    expect(await screen.findByText('Administrador')).toBeInTheDocument()
+    expect(await screen.findByText('P101 · Administrador')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
     expect(api.session).toBe(false)
+  })
+})
+
+describe('meus dados sem poder gravar', () => {
+  it('quem foi desativado ainda vê, apaga e retira', async () => {
+    const api = new FakeTeachingApi({ session: true })
+    api.saved = [
+      { id: 't1', word: 'OI', status: 'pendente', reason: null, durationMs: 4000, createdAt: '2026-12-12T12:00:00Z' },
+    ]
+    api.enter = async () => {
+      throw new TeachingError('disabled')
+    }
+    open(api)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver ou apagar meus dados' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Apagar oi/ }))
+    expect(api.saved).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar' }))
+    expect(await screen.findByText('Você não tem gravações guardadas.')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Suas escolhas' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retirar o consentimento' }))
+    expect(api.withdrawn).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, apagar tudo e sair' }))
+    expect(await screen.findByText(/consentimento foi retirado/)).toBeInTheDocument()
+    expect(api.withdrawn).toBe(true)
   })
 })
 

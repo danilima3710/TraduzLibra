@@ -1358,3 +1358,189 @@ button.header-link {
   font-weight: 600;
   color: var(--text-h);
 }
+
+.teach-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.teach-nav button,
+.word-button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-h);
+  cursor: pointer;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+
+.teach-nav button[aria-current],
+.word-button[aria-pressed='true'] {
+  color: var(--primary-text);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.teach-nav button:disabled,
+button.header-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.teach-nav button:focus-visible,
+.word-button:focus-visible,
+.teach-details summary:focus-visible,
+.script-item h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.teach-code {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.script-item h2 {
+  margin: 0;
+  color: var(--text-h);
+}
+
+.script-item .teach-progress {
+  margin: 0 0 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.teach .signer-actions {
+  flex-wrap: wrap;
+}
+
+.teach .recording > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(6rem, 30vw, 12rem);
+  font-weight: 800;
+  color: #fff;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.recording-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 12px;
+  background: var(--error);
+  transform-origin: left;
+  animation: recording-progress linear both;
+}
+
+@keyframes recording-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* O boneco cobre a imagem da câmera durante a conferência. */
+.puppet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--camera-bg);
+  transform: scaleX(-1);
+}
+
+.teach-details summary {
+  min-height: 44px;
+  padding: 0.6rem 0;
+  font-weight: 600;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.word-group h3 {
+  margin: 0.8rem 0 0.5rem;
+  font-size: 1rem;
+  color: var(--text-h);
+}
+
+.word-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.word-button small {
+  font-weight: 400;
+}
+
+.take-list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.take-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.take-list li > div:first-child {
+  display: grid;
+}
+
+.take-list small {
+  color: var(--muted);
+}
+
+.take-status--aprovada {
+  color: var(--ok);
+}
+
+.take-status--recusada {
+  color: var(--error);
+}
+
+.take-actions,
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.danger-button {
+  color: var(--error);
+}
+
+.teach-step > .secondary-button,
+.teach-data-link {
+  justify-self: start;
+}
