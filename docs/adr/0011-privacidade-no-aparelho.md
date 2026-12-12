@@ -52,3 +52,15 @@ O fluxo de conversa segue sem salvar nada. Protocolo completo em [`docs/gravacao
 ## Notas (2026-12-11, #68)
 
 A frase natural ([ADR-0014](0014-frase-natural-com-modelo-de-linguagem.md)) acrescenta um destino em `connect-src`: o backend do TraduzLibra, só quando o build recebe `VITE_FRASE_API_URL` (HTTPS obrigatório). Ele recebe apenas os ids dos sinais reconhecidos; vídeo e pontos do corpo continuam sem ter para onde ir. A tela "Sobre" mostra o item "Sinais enviados para formar a frase" só nesse caso.
+
+## Notas (2026-12-12, #78): ensinar sinais
+
+O [ADR-0015](0015-ensinar-sinais-no-app.md) abre a primeira exceção à regra "nenhum ponto do corpo vai para a rede". Ela vale só para a página de ensinar (`ensinar.html`):
+
+- **Quem:** só pessoas convidadas, com login e [termo](../gravacao/termo-ensinar-sinais.md) aceito.
+- **O quê:** só pontos das mãos e 7 pontos do corpo, enviados por um toque da pessoa. Vídeo continua sem ser gravado nem enviado.
+- **Para onde:** o Supabase do projeto, liberado em `connect-src` **só na CSP dessa página**.
+
+**A página da conversa não muda:** a CSP dela não libera o Supabase, e os pontos da câmera continuam sem ter para onde ir. O modo `#gravar` também segue igual, só com download local.
+
+A tela "Sobre" mostra o item "Movimentos, só de quem ensina sinais" quando o build recebe `VITE_SUPABASE_URL`, isto é, quando a página de ensinar existir (#80).

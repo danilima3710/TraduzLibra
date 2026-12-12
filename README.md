@@ -134,7 +134,7 @@ O microfone e a câmera só funcionam em HTTPS ou em `localhost`.
 
 Detalhes na tela [Sobre e privacidade](https://danilima3710.github.io/TraduzLibra/#sobre) e no [ADR-0011](docs/adr/0011-privacidade-no-aparelho.md). O site publicado tem uma Content-Security-Policy ([`web/csp.ts`](web/csp.ts)) que só libera os domínios do VLibras e os de onde o MediaPipe é baixado. Ela também bloqueia a telemetria que o MediaPipe tenta enviar ao Google.
 
-Para medir sequências com pessoas fora da base (fase 3), há um modo de gravação separado. Ele só liga depois de um [termo de consentimento](docs/gravacao/termo-de-consentimento.md), salva só pontos do corpo (nunca vídeo) e só por download local; veja o [protocolo](docs/gravacao/protocolo.md).
+Para medir sequências com pessoas fora da base (fase 3), há um modo de gravação separado. Ele só liga depois de um [termo de consentimento](docs/gravacao/termo-de-consentimento.md), salva só pontos do corpo (nunca vídeo) e só por download local; veja o [protocolo](docs/gravacao/protocolo.md). Ensinar palavras novas pelo app está planejado no [ADR-0015](docs/adr/0015-ensinar-sinais-no-app.md), com [termo](docs/gravacao/termo-ensinar-sinais.md) e [protocolo](docs/gravacao/protocolo-palavras-novas.md) próprios.
 
 A janela do avatar é do VLibras, e a política deste site não vale dentro dela: o aviso de coleta de dados anônimos que aparece ali é uma escolha que vale para o VLibras.
 

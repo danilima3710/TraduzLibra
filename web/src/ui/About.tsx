@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { CameraIcon, CloudUpIcon, DownloadIcon, MicIcon, SendIcon, ShieldIcon, SpeakerIcon } from './icons'
 import { FRASE_API_URL } from '../sentence/config'
+import { SUPABASE_URL } from '../teaching/config'
 
 const REPO = 'https://github.com/danilima3710/TraduzLibra'
 
@@ -23,9 +24,14 @@ function Item({ icon, title, children }: { icon: ReactNode; title: string; child
 interface AboutProps {
   /** O app forma frases pelo backend (ADR-0014). Padrão: só quando o build tem o endereço dele. */
   formsSentences?: boolean
+  /** Existe a tela "Ensinar sinais" (ADR-0015). Padrão: só quando o build tem o endereço do Supabase. */
+  teachesSigns?: boolean
 }
 
-export function About({ formsSentences = FRASE_API_URL !== '' }: AboutProps = {}) {
+export function About({
+  formsSentences = FRASE_API_URL !== '',
+  teachesSigns = SUPABASE_URL !== '',
+}: AboutProps = {}) {
   return (
     <div className="about">
       <p className="about-lead">
@@ -70,6 +76,14 @@ export function About({ formsSentences = FRASE_API_URL !== '' }: AboutProps = {}
             Quem fala os sinais reconhecidos é o navegador. O app prefere uma voz instalada no aparelho; se só houver
             vozes online (como algumas do Chrome), as palavras vão para o servidor dessa voz. Dá para desligar a voz.
           </Item>
+          {teachesSigns && (
+            <Item icon={<CloudUpIcon />} title="Movimentos, só de quem ensina sinais">
+              Pessoas convidadas podem ensinar palavras novas em outra página, com login. Só os movimentos (pontos das
+              mãos e do corpo) são guardados, nunca vídeo, e só depois de aceitar o{' '}
+              <a href={`${REPO}/blob/main/docs/gravacao/termo-ensinar-sinais.md`}>termo de consentimento</a>. Quem só
+              conversa não envia nada disso.
+            </Item>
+          )}
         </ul>
       </section>
 
