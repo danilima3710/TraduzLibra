@@ -46,3 +46,14 @@ O CI roda os mesmos testes também no Postgres do Supabase. Para fazer isso aqui
 **Chaves:** só a chave *publishable* vai para o site. A chave *secret* ignora todas as regras: usa-se apenas na exportação (#83), no computador do administrador.
 
 **Pausa e cópia:** o plano Free pausa depois de cerca de 7 dias com pouco uso e não faz backup. Religue pelo painel e exporte depois de cada rodada de gravação.
+
+## Página de ensinar
+
+`web/ensinar.html` (código em `web/src/teaching/`) usa este projeto. O build recebe dois valores públicos, das variáveis do repositório no GitHub:
+
+| No build | Variável no GitHub | Valor |
+|---|---|---|
+| `VITE_SUPABASE_URL` | `SUPABASE_URL` | endereço do projeto |
+| `VITE_SUPABASE_KEY` | `SUPABASE_PUBLISHABLE_KEY` | chave *publishable* (nunca a *secret*) |
+
+Para usar na sua máquina, ponha os dois em `web/.env.local`, que não vai para o Git. Sem eles, a página abre e avisa que o login não está ligado.

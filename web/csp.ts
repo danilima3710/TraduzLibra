@@ -23,7 +23,7 @@ const JSDELIVR = 'https://cdn.jsdelivr.net'
 const MEDIAPIPE_MODELS = 'https://storage.googleapis.com'
 
 /**
- * Origem do backend da frase natural, validada: HTTPS, ou HTTP só em localhost.
+ * Origem de um serviço próprio (frase natural, Supabase), validada: HTTPS, ou HTTP só em localhost.
  * Vazio ou ausente → nenhum backend liberado.
  */
 export function backendOrigin(url: string | undefined): string | null {
@@ -31,7 +31,7 @@ export function backendOrigin(url: string | undefined): string | null {
   const parsed = new URL(url)
   const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
   if (parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) {
-    throw new Error(`VITE_FRASE_API_URL precisa ser HTTPS: ${url}`)
+    throw new Error(`o endereço do serviço precisa ser HTTPS: ${url}`)
   }
   return parsed.origin
 }
@@ -59,6 +59,34 @@ export const CSP_DIRECTIVES: Record<string, string[]> = {
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
   'form-action': ["'none'"],
+}
+
+/**
+ * Diretivas da página `ensinar.html` (ADR-0015), separadas das do app: só ela libera o Supabase,
+ * e ela não carrega o VLibras. O login do Google é uma navegação, não passa por `connect-src`.
+ */
+export function teachingCspDirectives(supabaseUrl?: string): Record<string, string[]> {
+  const supabase = backendOrigin(supabaseUrl)
+  return {
+    'default-src': ["'self'"],
+    'script-src': ["'self'", "'wasm-unsafe-eval'", JSDELIVR],
+    'style-src': ["'self'"],
+    'img-src': ["'self'", 'data:', 'blob:'],
+    'connect-src': ["'self'", JSDELIVR, MEDIAPIPE_MODELS, ...(supabase ? [supabase] : [])],
+    'frame-src': ["'none'"],
+    'worker-src': ["'self'", 'blob:'],
+    'media-src': ["'self'", 'blob:'],
+    'object-src': ["'none'"],
+    'base-uri': ["'self'"],
+    'form-action': ["'none'"],
+  }
+}
+
+/** A política de cada página do build. `path` é o do Vite, como `/ensinar.html`. */
+export function pageCsp(path: string, env: { fraseApiUrl?: string; supabaseUrl?: string }): string {
+  return buildCsp(
+    path.endsWith('/ensinar.html') ? teachingCspDirectives(env.supabaseUrl) : cspDirectives(env.fraseApiUrl),
+  )
 }
 
 export function buildCsp(directives: Record<string, string[]> = CSP_DIRECTIVES): string {
