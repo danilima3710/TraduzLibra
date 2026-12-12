@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import type { HandFrame, HandTracker } from '../hands/HandTracker'
 import { useHandTracking, type FrameScheduler } from '../hands/useHandTracking'
 import { MODEL_VERSION } from '../recognition/contract'
@@ -7,10 +7,10 @@ import { useCamera, type CameraDevices } from '../recognition/useCamera'
 import type { Device } from '../recording/Recorder'
 import { CameraIcon, CameraOffIcon, CheckIcon } from '../ui/icons'
 import { ERRORS, kindOf } from './errors'
-import { makePlan, nextItem, type PlanItem } from './plan'
+import { makePlan, nextItem, planItem, type PlanItem } from './plan'
 import { Puppet } from './Puppet'
 import { TakeRecorder, takeProblems, type TakeFile } from './takeFile'
-import { wordTitle, type TakeSummary, type TeachingApi, type Word, type WordKind } from './TeachingApi'
+import { typedWord, wordTitle, type TakeSummary, type TeachingApi, type Word, type WordKind } from './TeachingApi'
 
 export interface CaptureProps {
   devices?: CameraDevices
@@ -24,6 +24,8 @@ export interface CaptureProps {
 interface RecordWordProps extends CaptureProps {
   api: TeachingApi
   code: string
+  /** Pode digitar uma palavra que ainda não existe; o banco só aceita de administradores. */
+  canType: boolean
   words: Word[]
   takes: TakeSummary[]
   onSent: () => Promise<void>
@@ -62,6 +64,7 @@ const defaultDevice = (): Device => (window.matchMedia?.('(pointer: coarse)').ma
 export function RecordWord({
   api,
   code,
+  canType,
   words,
   takes,
   onSent,
@@ -81,6 +84,8 @@ export function RecordWord({
 
   const [phase, setPhase] = useState<Phase>({ name: 'idle' })
   const [chosen, setChosen] = useState<string | null>(null)
+  // Só vai para o banco junto com a primeira gravação: um erro de digitação não vira palavra.
+  const [typed, setTyped] = useState<Word | null>(null)
   const [last, setLast] = useState<string | null>(null)
   const [device, setDevice] = useState<Device>(defaultDevice)
   const [signSeconds, setSignSeconds] = useState(4)
@@ -89,7 +94,9 @@ export function RecordWord({
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
 
   const plan = makePlan(words, takes, code)
-  const item = plan.find((i) => i.word.id === chosen) ?? nextItem(plan, last, code)
+  // A palavra digitada pode estar fora do roteiro: nova, ou um sinal atual pedido a outra pessoa.
+  const typedItem = typed && typed.id === chosen ? planItem(typed, takes) : null
+  const item = plan.find((i) => i.word.id === chosen) ?? typedItem ?? nextItem(plan, last, code)
   const word = item?.word
   const isSign = word?.kind === 'nova' || word?.kind === 'atual'
   const seconds = isSign ? signSeconds : word?.kind === 'repouso' ? 10 : 5
@@ -193,13 +200,28 @@ export function RecordWord({
     setPhase({ name: 'countdown', left: countdownSeconds })
   }
 
+  const chooseTyped = (text: string) => {
+    const next = typedWord(text)
+    if (!next.pt) return
+    const same = (w: Word) =>
+      (w.kind === 'nova' || w.kind === 'atual') &&
+      (w.id === next.id || w.pt.toLocaleUpperCase('pt-BR') === next.pt.toLocaleUpperCase('pt-BR'))
+    const found = words.find(same) ?? next
+    setTyped(found)
+    setChosen(found.id)
+    setMessage(null)
+    heading.current?.focus()
+  }
+
   const send = async (take: TakeFile) => {
     setSending(true)
     setMessage(null)
     try {
+      if (word && typedItem && !words.some((w) => w.id === word.id)) await api.openWord(word)
       await api.sendTake(take)
       setLast(take.word)
-      setChosen(null)
+      // A palavra digitada continua na tela até completar as repetições.
+      if (!item || typed?.id !== take.word || item.done + 1 >= item.target) setChosen(null)
       setPhase({ name: 'idle' })
       setMessage({ text: 'Gravação enviada. Obrigado!', error: false })
       await onSent()
@@ -228,6 +250,8 @@ export function RecordWord({
 
   return (
     <div className="recording" data-recording={phase.name === 'recording'}>
+      {canType && !busy && <TypeWord onChoose={chooseTyped} />}
+
       <section className="script-item" aria-labelledby="request-title">
         <p className="teach-progress">
           {done} de {total} gravações{item && item.done >= item.target && ' · esta já está completa'}
@@ -365,6 +389,24 @@ export function RecordWord({
         </>
       )}
     </div>
+  )
+}
+
+function TypeWord({ onChoose }: { onChoose: (text: string) => void }) {
+  const [text, setText] = useState('')
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    onChoose(text)
+    setText('')
+  }
+  return (
+    <form className="type-word" onSubmit={submit}>
+      <label className="field">
+        <span>Escreva a palavra que você vai sinalizar</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={30} autoComplete="off" />
+      </label>
+      <button type="submit" className="secondary-button" disabled={!text.trim()}>Usar esta palavra</button>
+    </form>
   )
 }
 

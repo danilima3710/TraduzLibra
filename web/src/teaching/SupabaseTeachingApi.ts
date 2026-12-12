@@ -144,6 +144,16 @@ export class SupabaseTeachingApi implements TeachingApi {
     }))
   }
 
+  async openWord(word: Word): Promise<void> {
+    const { error, status } = await this.#client
+      .from('palavras')
+      .insert({ id: word.id, tipo: word.kind, pt: word.pt, aberta: true })
+    if (!error) return
+    // 23505: já existe, talvez fechada ou criada numa tentativa anterior de envio.
+    if (error.code !== '23505') throw toTeachingError(error, status)
+    await this.#run(this.#client.from('palavras').update({ aberta: true }).eq('id', word.id))
+  }
+
   async takes(): Promise<TakeSummary[]> {
     const rows = await this.#run<
       Array<{

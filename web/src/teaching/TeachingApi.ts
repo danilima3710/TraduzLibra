@@ -27,6 +27,15 @@ export interface Word {
 /** A palavra como aparece na tela, com a variante se houver. */
 export const wordTitle = (word: Word): string => (word.variant ? `${word.pt} (${word.variant})` : word.pt)
 
+/** Palavra digitada na tela. O identificador segue a regra do banco: maiúsculas e sem espaços. */
+export function typedWord(text: string): Word {
+  const pt = text.normalize('NFC').trim().replace(/\s+/g, ' ')
+  const id = pt.toLocaleUpperCase('pt-BR').replace(/ /g, '_')
+  // "Repouso" e os gestos comuns já usam estes identificadores para outra coisa.
+  const reserved = id === 'REPOUSO' || id.startsWith('GESTO_')
+  return { id: reserved ? `SINAL_${id}` : id, kind: 'nova', pt, variant: '', description: '' }
+}
+
 export interface TakeSummary {
   id: string
   word: string
@@ -87,6 +96,8 @@ export interface TeachingApi {
   choices(): Promise<TermChoices>
   /** Todas as palavras; `open` diz quais podem ser gravadas. */
   words(): Promise<Array<Word & { open: boolean }>>
+  /** Cria a palavra já aberta, ou reabre a que existe. Só administradores. */
+  openWord(word: Word): Promise<void>
   /** As próprias gravações, da mais nova para a mais antiga. Vale também para conta desativada. */
   takes(): Promise<TakeSummary[]>
   sendTake(take: TakeFile): Promise<void>

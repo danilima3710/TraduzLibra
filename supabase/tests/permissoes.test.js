@@ -272,6 +272,10 @@ test('só o administrador convida, muda papéis e cria palavras', isolado(async 
     assert.equal((await como(adm, `update public.pessoas set papel = 'revisor' where id = $1 returning id`, [p.id])).length, 1)
   }
   assert.equal((await como(adm, nova)).length, 1)
+  // Como a tela faz com a palavra digitada: cria já aberta, e reabre se já existir.
+  await como(adm, `insert into public.palavras (id, tipo, pt, aberta) values ('BOM_DIA', 'nova', 'bom dia', true)`)
+  await como(adm, `update public.palavras set aberta = true where id = 'OI'`)
+  assert.equal((await como(adm, `select id from public.palavras where aberta and id in ('OI', 'BOM_DIA')`)).length, 2)
   assert.equal((await como(adm, convite)).length, 1)
   assert.deepEqual(await como(adm, `update public.pessoas set papel = 'gravador' where id = $1 returning id`, [adm.id]), [])
   assert.ok((await como(adm, 'select * from public.listar_pessoas()')).some((l) => l.email === adm.email))

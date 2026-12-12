@@ -88,6 +88,7 @@ export function TeachHome({ api, person, capture, onBusy, onWithdrawn }: TeachHo
               {...capture}
               api={api}
               code={person.code}
+              canType={person.role === 'administrador'}
               words={data.words}
               takes={data.takes}
               onSent={load}

@@ -16,6 +16,7 @@ export class FakeTeachingApi implements TeachingApi {
   signIns = 0
   sent: TakeFile[] = []
   saved: TakeSummary[] = []
+  opened: Word[] = []
   withdrawn = false
   /** Erro da próxima chamada de cada método. */
   fail: Partial<Record<keyof TeachingApi, Error>> = {}
@@ -63,7 +64,12 @@ export class FakeTeachingApi implements TeachingApi {
 
   async words() {
     this.#check('words')
-    return FAKE_WORDS
+    return [...FAKE_WORDS, ...this.opened.map((w) => ({ ...w, open: true }))]
+  }
+
+  async openWord(word: Word) {
+    this.#check('openWord')
+    if (!this.opened.some((w) => w.id === word.id)) this.opened.push(word)
   }
 
   async takes() {
