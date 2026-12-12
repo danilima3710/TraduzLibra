@@ -38,3 +38,7 @@ Thumbs.db
 
 # Claude Code (configurações locais)
 .claude/settings.local.json
+
+# Supabase CLI (estado local)
+supabase/.temp/
+supabase/.branches/

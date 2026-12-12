@@ -1,0 +1,24 @@
+# Configuração do Supabase (ADR-0015). Usada pelo CLI no computador e no CI.
+# Sem segredos: a chave do Google vem do ambiente, e as do projeto ficam no painel.
+project_id = "traduzlibra"
+
+[api]
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "https://danilima3710.github.io/TraduzLibra/ensinar.html"
+additional_redirect_urls = ["http://localhost:5173/TraduzLibra/ensinar.html"]
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+# Só Google: sem conta por e-mail e senha.
+[auth.email]
+enable_signup = false
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_so_convidados"
