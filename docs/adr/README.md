@@ -23,6 +23,7 @@ Cada ADR registra uma decisão: contexto, o que foi decidido, alternativas desca
 | [0012](0012-interface-por-icones-e-estados.md) | Interface por ícones e uma máquina de estados visível | R5, R6 | Aceito (#8) |
 | [0013](0013-escalar-o-vocabulario.md) | Escalar o vocabulário em etapas: classificador maior, parâmetros da Libras com busca por vetores, frases | R3, R4, R5, R10, R11 | Proposto |
 | [0014](0014-frase-natural-com-modelo-de-linguagem.md) | Frase natural por backend Spring Boot com modelo de linguagem, sinais crus sempre visíveis (Render + Claude Haiku 5.5) | R8, R7 | Aceito |
+| [0015](0015-ensinar-sinais-no-app.md) | Ensinar sinais no app: login por convite e gravação só dos movimentos, em página separada (Supabase) | R10, R3, R7 | Aceito |
 
 ## Visão geral
 
@@ -64,5 +65,6 @@ O vídeo nunca sai do aparelho. Só texto (para o VLibras) e, conforme o navegad
 
 - **P1 — frase natural (R8):** decidida no [ADR-0014](0014-frase-natural-com-modelo-de-linguagem.md); implementação no épico [#13](https://github.com/danilima3710/TraduzLibra/issues/13).
 - **P1 — voz sintetizada (R9):** resolvida com `speechSynthesis` do navegador, sem serviço externo ([#62](https://github.com/danilima3710/TraduzLibra/issues/62)); não precisou de ADR.
+- **P1 — vocabulário do dia a dia (R10):** gravação por pessoas convidadas decidida no [ADR-0015](0015-ensinar-sinais-no-app.md); implementação no épico [#13](https://github.com/danilima3710/TraduzLibra/issues/13).
 - **P2 — expressão facial (R11):** inclusão dos pontos do rosto no modelo.
 - **P2 — uso offline (R12):** PWA com cache do modelo e do MediaPipe; o VLibras continua exigindo internet.
