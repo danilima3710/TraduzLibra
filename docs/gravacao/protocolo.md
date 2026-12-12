@@ -1,5 +1,7 @@
 # Protocolo de gravação de sequências
 
+> Para ensinar **palavras novas** pelo app, veja o [outro protocolo](protocolo-palavras-novas.md).
+
 Fase 3 (#12): o conjunto de teste do app ([ADR-0010](../adr/0010-avaliacao-por-pessoa-nao-vista.md)), com pessoas fora da MINDS-Libras, sinalizando sequências sem pausa ([ADR-0007](../adr/0007-fluidez-janelas-e-rejeicao.md)). O que se grava são **só pontos do corpo**, nunca vídeo ([ADR-0011](../adr/0011-privacidade-no-aparelho.md)).
 
 ## Antes

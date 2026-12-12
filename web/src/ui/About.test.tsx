@@ -13,4 +13,17 @@ describe('About', () => {
     expect(screen.getByText('Sinais enviados para formar a frase')).toBeInTheDocument()
     expect(screen.getByText(/sem imagem nem pontos do corpo/)).toBeInTheDocument()
   })
+
+  it('só fala em ensinar sinais quando a tela existe, com link para o termo', () => {
+    const title = 'Movimentos, só de quem ensina sinais'
+    const { rerender } = render(<About teachesSigns={false} />)
+    expect(screen.queryByText(title)).not.toBeInTheDocument()
+
+    rerender(<About teachesSigns />)
+    expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'termo de consentimento' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('docs/gravacao/termo-ensinar-sinais.md'),
+    )
+  })
 })

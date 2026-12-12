@@ -55,3 +55,12 @@ Isso confirma a consequência já registrada: a base prova a técnica, mas não 
 - **O que se grava:** só pontos do corpo, sem vídeo (ADR-0011).
 - **Onde fica:** `ml/data/gravacoes/<código>/`, fora do git. Nomes e termos assinados ficam separados dos pontos.
 - **Uso:** o termo tem três opções independentes (medir, treinar, publicar), e o padrão é só medir. Um arquivo só entra no treino do modelo publicado se a pessoa marcou "treinar".
+
+## Notas (2026-12-12, #78): palavras novas pelo app
+
+O [ADR-0015](0015-ensinar-sinais-no-app.md) cria uma segunda origem de gravações próprias, com regras diferentes das anteriores:
+
+- **Termo e protocolo próprios:** [`termo-ensinar-sinais.md`](../gravacao/termo-ensinar-sinais.md), aceito dentro do app e com versão, e [`protocolo-palavras-novas.md`](../gravacao/protocolo-palavras-novas.md).
+- **Finalidade:** aqui o treino é obrigatório para participar; medir e publicar são opcionais. Nas sessões presenciais continua o contrário: o padrão é só medir.
+- **Onde fica:** Supabase, em São Paulo, e uma cópia em `ml/data/`, fora do git, só com o código da pessoa.
+- **Publicar** os pontos continua dependendo de rever este ADR, mesmo quando a pessoa autorizou.
