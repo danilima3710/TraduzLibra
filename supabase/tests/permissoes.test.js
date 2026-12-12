@@ -99,9 +99,14 @@ test('entrar cria a pessoa uma vez só, com o papel do convite', isolado(async (
 test('o gancho de cadastro recusa quem não foi convidado', isolado(async () => {
   await convidar('bia@exemplo.test', 'gravador')
   const gancho = async (email, provider) =>
-    (await como({ role: 'supabase_auth_admin' }, 'select public.hook_so_convidados($1::jsonb) as r', [
+    (await db.query('select public.hook_so_convidados($1::jsonb) as r', [
       JSON.stringify({ user: { email, app_metadata: { provider } } }),
-    ]))[0].r
+    ])).rows[0].r
+  // O Supabase não deixa assumir o papel do serviço de login; basta ele poder executar a função.
+  const { rows } = await db.query(
+    `select has_function_privilege('supabase_auth_admin', 'public.hook_so_convidados(jsonb)', 'execute') as pode`,
+  )
+  assert.equal(rows[0].pode, true)
   assert.deepEqual(await gancho('Bia@exemplo.test', 'google'), {})
   assert.equal((await gancho('bia@exemplo.test', 'email')).error.http_code, 403)
   assert.equal((await gancho('outra@exemplo.test', 'google')).error.http_code, 403)
