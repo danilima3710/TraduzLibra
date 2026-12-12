@@ -32,12 +32,14 @@ export function makePlan(words: Word[], takes: TakeSummary[], code: string): Pla
     ...currentSignsFor(words, code),
     ...words.filter((w) => w.kind === 'gesto' || w.kind === 'repouso'),
   ]
-  return asked.map((word) => ({
-    word,
-    done: takes.filter((t) => t.word === word.id && t.status !== 'recusada').length,
-    target: REPEATS[word.kind],
-  }))
+  return asked.map((word) => planItem(word, takes))
 }
+
+export const planItem = (word: Word, takes: TakeSummary[]): PlanItem => ({
+  word,
+  done: takes.filter((t) => t.word === word.id && t.status !== 'recusada').length,
+  target: REPEATS[word.kind],
+})
 
 /**
  * O próximo pedido: o que está mais longe da meta, sem repetir a última palavra gravada enquanto

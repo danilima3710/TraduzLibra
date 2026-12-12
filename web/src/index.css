@@ -1472,6 +1472,21 @@ button.header-link:disabled {
   cursor: pointer;
 }
 
+.type-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.type-word .field {
+  flex: 1 1 220px;
+}
+
+.type-word .field input:not([type]) {
+  max-width: none;
+}
+
 .word-group h3 {
   margin: 0.8rem 0 0.5rem;
   font-size: 1rem;

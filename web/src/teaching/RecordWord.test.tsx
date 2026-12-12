@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FAKE_HAND, FakeHandTracker } from '../hands/FakeHandTracker'
 import { FakeTeachingApi } from './FakeTeachingApi'
 import { TeachApp } from './TeachApp'
-import { TeachingError } from './TeachingApi'
+import { TeachingError, typedWord, type Role } from './TeachingApi'
 
 class Tracker extends FakeHandTracker {
   override detect() {
@@ -36,8 +36,8 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-async function setup(countdownSeconds = 0) {
-  const api = new FakeTeachingApi({ session: true, person: { acceptedTerm: true } })
+async function setup(countdownSeconds = 0, role: Role = 'gravador') {
+  const api = new FakeTeachingApi({ session: true, person: { acceptedTerm: true, role } })
   const tracker = new Tracker()
   tracker.handCount = 1
   const track = { stop: vi.fn() }
@@ -74,11 +74,11 @@ async function cameraOn(user: ReturnType<typeof userEvent.setup>) {
 
 const recordButton = () => screen.getByRole('button', { name: 'Começar' })
 
-async function record(user: ReturnType<typeof userEvent.setup>) {
+async function record(user: ReturnType<typeof userEvent.setup>, title = /Confira: oi/) {
   await user.click(recordButton())
   await screen.findByText('Gravando os movimentos')
   frames(81)
-  await screen.findByRole('heading', { name: /Confira: oi/ })
+  await screen.findByRole('heading', { name: title })
 }
 
 describe('RecordWord', () => {
@@ -159,6 +159,46 @@ describe('RecordWord', () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
     expect(screen.getByText('Pronto para gravar')).toBeInTheDocument()
+  })
+
+  it('administrador digita uma palavra nova; ela só é criada com o envio e continua na tela', async () => {
+    const { api, user } = await setup(0, 'administrador')
+    await cameraOn(user)
+    await user.type(screen.getByLabelText(/Escreva a palavra/), '  bom   dia ')
+    await user.click(screen.getByRole('button', { name: 'Usar esta palavra' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'bom dia' })).toBeInTheDocument()
+    await record(user, /Confira: bom dia/)
+    expect(api.opened).toEqual([])
+    api.fail.sendTake = new TeachingError('unavailable')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(await screen.findByText(/Gravação enviada/)).toBeInTheDocument()
+    expect(api.opened.map((w) => w.id)).toEqual(['BOM_DIA'])
+    expect(api.sent.map((t) => t.word)).toEqual(['BOM_DIA'])
+    expect(screen.getByRole('heading', { level: 2, name: 'bom dia' })).toBeInTheDocument()
+  })
+
+  it('digitar uma palavra que já existe usa a que existe', async () => {
+    const { api, user } = await setup(0, 'administrador')
+    await cameraOn(user)
+    await user.type(screen.getByLabelText(/Escreva a palavra/), 'Aluno{Enter}')
+    await record(user, /Confira: aluno/)
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(await screen.findByText(/Gravação enviada/)).toBeInTheDocument()
+    expect(api.opened).toEqual([])
+    expect(api.sent[0].word).toBe('ALUNO')
+  })
+
+  it('quem não é administrador não digita palavras', async () => {
+    await setup()
+    expect(screen.queryByLabelText(/Escreva a palavra/)).not.toBeInTheDocument()
+  })
+
+  it('o identificador da palavra digitada segue a regra do banco', () => {
+    expect(typedWord('água').id).toBe('ÁGUA')
+    expect(typedWord('tudo bem').id).toBe('TUDO_BEM')
+    expect(typedWord('repouso').id).toBe('SINAL_REPOUSO')
   })
 
   it('ir para "Meus dados" desliga a câmera; lá dá para mudar as escolhas', async () => {
