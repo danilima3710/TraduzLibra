@@ -1506,6 +1506,54 @@ button.header-link:disabled {
   font-weight: 400;
 }
 
+.admin-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.admin-form .field {
+  flex: 1 1 200px;
+}
+
+.admin-form .field--wide {
+  flex-basis: 100%;
+}
+
+.admin-form .field input:not([type]),
+.admin-form .field input[type='email'],
+.field select,
+.field textarea {
+  max-width: none;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.field textarea {
+  padding: 0.6rem 0.9rem;
+  resize: vertical;
+}
+
+.field--inline {
+  display: block;
+}
+
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.word-edit {
+  flex-basis: 100%;
+}
+
 .take-list {
   display: grid;
   padding: 0;
@@ -1558,4 +1606,16 @@ button.header-link:disabled {
 .teach-step > .secondary-button,
 .teach-data-link {
   justify-self: start;
+}
+
+div.field > label {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.review .script-item h3 {
+  display: block;
+  margin: 0;
+  font-size: 1.5em;
+  color: var(--text-h);
 }
