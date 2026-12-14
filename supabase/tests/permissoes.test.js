@@ -234,6 +234,55 @@ test('as consultas da tela de ensinar funcionam para cada papel e para quem foi 
   }
 }))
 
+test('as consultas das telas de revisar e administrar funcionam para quem pode', isolado(async () => {
+  // As mesmas colunas e filtros de web/src/teaching/SupabaseTeachingApi.ts.
+  const [g, r, adm] = [await pessoa('gravador'), await pessoa('revisor'), await pessoa('administrador')]
+  const [dela, minha] = [await enviar(g), await enviar(r)]
+  const fila = (quem) =>
+    como(
+      quem,
+      `select id, pessoa, palavra, aparelho, duracao_ms, criada_em from public.tomadas
+       where situacao = 'pendente' and pessoa <> $1 order by criada_em, id`,
+      [quem.id],
+    )
+  assert.deepEqual((await fila(r)).map((t) => t.id), [dela])
+  assert.deepEqual((await fila(adm)).map((t) => t.id).sort(), [dela, minha].sort())
+  assert.deepEqual(await fila(g), [])
+  assert.deepEqual(await como(r, 'select id, codigo from public.pessoas where id = any($1)', [[g.id]]), [
+    { id: g.id, codigo: g.codigo },
+  ])
+  await assert.rejects(como(r, 'select conta from public.pessoas'), NEGADO)
+  assert.equal((await como(r, 'select palavra, pessoa, situacao from public.tomadas order by id')).length, 2)
+  await revisar(r, dela, 'aprovada')
+  assert.deepEqual(await fila(r), [])
+
+  // Convites e palavras, como a tela de administrar.
+  await como(adm, `insert into public.convites (email, papel) values ('nova@exemplo.test', 'revisor')`)
+  await assert.rejects(como(adm, `insert into public.convites (email, papel) values ('nova@exemplo.test', 'gravador')`), {
+    code: '23505',
+  })
+  await assert.rejects(como(adm, `insert into public.convites (email, papel) values ('sem-arroba', 'gravador')`), {
+    code: '23514',
+  })
+  assert.ok((await como(adm, 'select email, papel, criado_em from public.convites')).length >= 1)
+  assert.equal((await como(adm, `delete from public.convites where email = 'nova@exemplo.test' returning email`)).length, 1)
+  assert.deepEqual(await como(adm, 'update public.pessoas set ativa = false where id = $1 returning id', [g.id]), [
+    { id: g.id },
+  ])
+  await como(
+    adm,
+    `insert into public.palavras (id, tipo, pt, variante, descricao, aberta)
+     values ('OI', 'nova', 'oi', '', '', true), ('OI_2', 'nova', 'oi', 'acenando', '', true)`,
+  )
+  await assert.rejects(
+    como(adm, `insert into public.palavras (id, tipo, pt, variante) values ('OI_3', 'nova', 'oi', 'acenando')`),
+    { code: '23505' },
+  )
+  await como(adm, `update public.palavras set variante = 'mão aberta', descricao = 'Ao lado da cabeça.' where id = 'OI'`)
+  await assert.rejects(como(adm, `delete from public.palavras where id = 'ALUNO'`), { code: '23503' })
+  assert.equal((await como(adm, `delete from public.palavras where id = 'OI_2' returning id`)).length, 1)
+}))
+
 test('gravador não revisa, e ninguém revisa a própria gravação', isolado(async () => {
   const [a, b] = [await pessoa('gravador'), await pessoa('gravador')]
   await assert.rejects(revisar(b, await enviar(a), 'aprovada'), NEGADO)

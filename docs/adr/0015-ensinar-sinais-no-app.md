@@ -153,3 +153,12 @@ As etapas 1 a 5 podem ser testadas só com o dono do projeto. **Ninguém mais é
 - **O administrador pode digitar a palavra** na própria tela de gravação. Se ela já existe, usa a que existe; se não, é criada só no primeiro envio, já aberta para todos, para um erro de digitação não virar palavra. Ela continua na tela até completar as 5 repetições, sem intercalar. Variante, descrição e fechar palavras ficam para a #82.
 - **Aviso de gravação ruim** antes de enviar: mãos ausentes, corpo fora do quadro ou menos de 10 quadros por segundo. É só um aviso; quem decide é a pessoa e, depois, o revisor.
 - **Baixar, apagar e retirar** também valem para quem foi desativado ou não aceitou uma versão nova do termo.
+
+## Notas de implementação (2026-12-14, #82)
+
+- **Revisar** aparece para revisores e administradores. A fila traz as gravações pendentes dos outros, da mais antiga para a mais nova, com o código da pessoa, nunca o nome ou o e-mail. Os movimentos de cada uma só são baixados quando ela aparece. Recusar exige um dos quatro motivos do protocolo.
+- **Administrar** aparece só para administradores: convites, pessoas (papel e acesso) e palavras (criar, abrir, fechar, variante e descrição). O e-mail aparece só aqui, pela função `listar_pessoas`.
+- **O papel do convite só vale na primeira entrada.** Depois, quem muda o papel ou tira o acesso é a lista de pessoas. Remover o convite não tira o acesso de quem já entrou.
+- **Só palavras novas sem gravações podem ser apagadas.** Os sinais atuais, os gestos e o repouso fazem parte do roteiro de todos; com gravações, o banco recusa e a saída é fechar a palavra.
+- **Contagem por palavra:** pessoas com 5 gravações aprovadas, de 5 necessárias, mais aprovadas, pendentes e recusadas. É calculada na tela, lendo as gravações de mil em mil.
+- **Aviso no convite** enquanto o termo não tiver o responsável e o contato preenchidos. O app do Google em modo de teste também exige que cada e-mail convidado seja adicionado como usuário de teste no Google Cloud.

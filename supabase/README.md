@@ -57,3 +57,12 @@ O CI roda os mesmos testes também no Postgres do Supabase. Para fazer isso aqui
 | `VITE_SUPABASE_KEY` | `SUPABASE_PUBLISHABLE_KEY` | chave *publishable* (nunca a *secret*) |
 
 Para usar na sua máquina, ponha os dois em `web/.env.local`, que não vai para o Git. Sem eles, a página abre e avisa que o login não está ligado.
+
+### Convidar alguém
+
+Pela própria página, em **Administrar → Convites**, com o e-mail da conta Google e o papel. Antes:
+
+1. Preencha o responsável e o contato no termo (`docs/gravacao/termo-ensinar-sinais.md`, item 1). A página avisa enquanto faltar.
+2. Enquanto o app do Google estiver em modo de teste, adicione o mesmo e-mail em **Google Cloud → projeto `traduzlibra` → Público-alvo → Usuários de teste**. Sem isso, o Google recusa o login antes de chegar ao Supabase.
+
+O papel do convite vale na primeira entrada. Depois, mude o papel ou tire o acesso em **Administrar → Pessoas**.

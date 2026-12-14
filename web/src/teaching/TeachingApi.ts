@@ -46,6 +46,58 @@ export interface TakeSummary {
   createdAt: string
 }
 
+/** Motivos de recusa do protocolo (docs/gravacao/protocolo-palavras-novas.md). */
+export const REJECT_REASONS = ['sinal diferente', 'outra variante', 'captura ruim', 'não deu para conferir'] as const
+export type RejectReason = (typeof REJECT_REASONS)[number]
+
+/** Gravação de outra pessoa esperando revisão. Só o código, nunca nome ou e-mail. */
+export interface ReviewTake {
+  id: string
+  word: string
+  code: string
+  device: 'webcam' | 'celular'
+  durationMs: number
+  createdAt: string
+}
+
+/** Uma gravação qualquer, só para contar por palavra. `person` é o id interno, não o código. */
+export interface TakeCount {
+  word: string
+  person: string
+  status: TakeSummary['status']
+}
+
+export interface Invite {
+  email: string
+  role: Role
+  createdAt: string
+}
+
+/** Pessoa que já entrou. O e-mail só aparece para administradores. */
+export interface Member {
+  id: string
+  code: string
+  role: Role
+  active: boolean
+  email: string
+  createdAt: string
+}
+
+export interface WordInput {
+  pt: string
+  variant: string
+  description: string
+}
+
+/** Identificador livre para uma palavra nova: o da palavra digitada, com _2, _3… se já existir. */
+export function newWordId(pt: string, taken: Iterable<string>): string {
+  const base = typedWord(pt).id
+  const used = new Set(taken)
+  let id = base
+  for (let n = 2; used.has(id); n++) id = `${base}_${n}`
+  return id
+}
+
 export interface TermChoices {
   adult: boolean
   train: boolean
@@ -60,6 +112,10 @@ export interface TermChoices {
  * - `outdated`: o termo mudou desde que a página abriu;
  * - `word-closed`: a palavra foi fechada;
  * - `limit`: a pessoa chegou ao limite de gravações;
+ * - `duplicate`: já existe (convite, ou palavra com a mesma variante);
+ * - `in-use`: a palavra tem gravações e não pode ser apagada;
+ * - `invalid`: algum campo fora do formato aceito pelo banco;
+ * - `not-allowed`: o papel mudou e não permite mais isso;
  * - `login-off`: o login do Google ainda não foi ligado no Supabase;
  * - `unavailable`: sem rede, projeto pausado ou erro do servidor.
  */
@@ -70,6 +126,10 @@ export type TeachingErrorKind =
   | 'outdated'
   | 'word-closed'
   | 'limit'
+  | 'duplicate'
+  | 'in-use'
+  | 'invalid'
+  | 'not-allowed'
   | 'login-off'
   | 'unavailable'
 
@@ -107,4 +167,26 @@ export interface TeachingApi {
   deleteAllTakes(): Promise<void>
   /** Apaga gravações, convite e conta, e encerra a sessão. */
   withdraw(): Promise<void>
+
+  // Revisores e administradores
+
+  /** Gravações pendentes dos outros, da mais antiga para a mais nova. */
+  reviewQueue(): Promise<ReviewTake[]>
+  review(id: string, status: 'aprovada' | 'recusada', reason?: RejectReason): Promise<void>
+  /** Todas as gravações, para contar por palavra. */
+  takeCounts(): Promise<TakeCount[]>
+
+  // Administradores
+
+  invites(): Promise<Invite[]>
+  invite(email: string, role: Role): Promise<void>
+  removeInvite(email: string): Promise<void>
+  members(): Promise<Member[]>
+  /** Ninguém muda o próprio papel nem se desativa: o banco recusa. */
+  updateMember(id: string, change: { role?: Role; active?: boolean }): Promise<void>
+  /** Cria a palavra nova já aberta. */
+  createWord(input: WordInput): Promise<Word>
+  updateWord(id: string, change: { variant?: string; description?: string; open?: boolean }): Promise<void>
+  /** Só sem gravações; com elas, falha com `in-use`. */
+  deleteWord(id: string): Promise<void>
 }
